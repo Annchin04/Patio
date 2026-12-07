@@ -206,6 +206,8 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 
 <section id="tareas" class="band" hidden>
 <h2>Tareas de patio</h2>
+<h3 style="font-size:18px;margin:10px 0 4px">Indicadores (KPI)</h3>
+<p class="note" style="margin:0 0 8px"><b>Cumplimiento a tiempo</b> = tareas resueltas dentro del plazo ÷ todas las tareas ya cerradas o vencidas. No cuentan las que marcaste "No me corresponde".</p>
 <div class="kpis" id="t_kpi"></div>
 <div class="box" style="padding:12px">
 <h3 style="font-size:18px;margin-top:0">Pegar correos</h3>
@@ -219,7 +221,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <label>Tarea<input id="t_as"></label><label>Solicitante<input id="t_de" list="dl_res" placeholder="Roy Jackson…"></label>
 <label>Responsable<input id="t_rp" list="dl_res" value="Anaís Olea"></label><label>Urgencia (días hábiles)<input id="t_ur" type="number" min="0" value="3"></label>
 </div><div class="row" style="margin-top:8px"><button class="btn pri" id="t_add">Agregar tarea</button></div></details>
-<div class="row" style="margin:12px 0"><select id="t_fe"><option value="pend">Pendientes</option><option value="cump">Cumplidas</option><option value="">Todas</option></select>
+<div class="row" style="margin:12px 0"><select id="t_fe"><option value="pend">Pendientes</option><option value="cump">Resueltas</option><option value="nores">No se pudieron resolver</option><option value="nocor">No me corresponden</option><option value="">Todas</option></select>
 <label class="note">Recordar <select id="t_rec"><option value="1">1 día antes</option><option value="3">3 días antes</option><option value="1,3" selected>1 y 3 días antes</option></select></label>
 <button class="btn" id="t_ics">Recordatorios de pendientes (.ics)</button><button class="btn" id="t_x">Descargar tareas (Excel)</button></div>
 <div class="scroll" style="max-height:60vh"><table><thead><tr><th>Vence</th><th>Tarea</th><th>Solicitante</th><th>Responsable</th><th>Recibida</th><th class="n">Días</th><th>Estado</th><th></th></tr></thead><tbody id="t_tb"></tbody></table></div>
@@ -387,7 +389,7 @@ function resumen(){
   const dR=typeof diasRespaldo==='function'?diasRespaldo():null;
   const bk=dR===0?'':'<p style="margin:0 0 8px">💾 '+(dR===null?'Aún no descargas un respaldo en este computador.':'Último respaldo hace '+dR+' día'+(dR>1?'s':'')+'.')+' <a href="#cargar">Descargar respaldo</a></p>';
   const kt=typeof kpiTar==='function'?kpiTar():null;
-  const tk=kt&&(kt.venc||kt.pr)?'<p style="margin:0 0 8px">📋 Tareas: '+(kt.venc?'<b>'+kt.venc+' vencida'+(kt.venc>1?'s':'')+'</b>':'')+(kt.venc&&kt.pr?' · ':'')+(kt.pr?kt.pr+' vence'+(kt.pr>1?'n':'')+' hoy o mañana':'')+' <a href="#tareas">Ver tareas</a></p>':'';
+  const tk=kt&&kt.tot?'<p style="margin:0 0 8px">📋 Tareas: cumplimiento a tiempo <b>'+(kt.pct==null?'–':kt.pct+'%')+'</b> · '+kt.pend+' pendiente'+(kt.pend===1?'':'s')+(kt.venc||kt.pr?' · ':'')+(kt.venc?'<b>'+kt.venc+' vencida'+(kt.venc>1?'s':'')+'</b>':'')+(kt.venc&&kt.pr?' · ':'')+(kt.pr?kt.pr+' vence'+(kt.pr>1?'n':'')+' hoy o mañana':'')+' <a href="#tareas">Ver tareas</a></p>':'';
   $('avisos').innerHTML=bk+tk+(!viejas.length?'<p style="margin:0">Todas las ubicaciones revisadas tienen menos de 7 días.</p>':
     '<details><summary>'+viejas.length+' ubicaciones con más de 7 días sin inventariar</summary><div class="chips">'+
     Object.keys(porP).sort().map(p=>'<span>'+esc(p)+': '+porP[p].n+' (desde '+dm(porP[p].f)+')</span>').join('')+'</div></details>');
@@ -541,7 +543,7 @@ $('bkX').addEventListener('click',async()=>{
   const seen=new Set(),sin=[['Código','Descripción','Configuración','Tamaño','Color']];for(const L of SIN){const r=[L.cod||'',L.desc||'',L.conf||'',L.tam||'',L.ori||''];const k=r.join('|');if(!seen.has(k)){seen.add(k);sin.push(r);}}
   const et=[['TBD sin etiqueta de producto (para AX)',$('tbdList').value],[],['Ubicaciones sin cartel / etiqueta de ubicación',$('cartN').textContent],['Ubicaciones sin pedestal',$('pedN').textContent]];
   const BI=[['id',...BF],...S.bit.map(x=>[x.id,...BF.map(k=>x[k]??'')])];
-  const TK=['id','as','de','rp','det','fe','cre','ur','lim','est','cum'],TA=[TK,...S.tar.map(t=>TK.map(k=>t[k]??''))];
+  const TK=['id','as','de','rp','det','fe','cre','ur','lim','est','cum','mot'],TA=[TK,...S.tar.map(t=>TK.map(k=>t[k]??''))];
   await bajar('Respaldo Patio Tubexa '+hoyTxt()+'.xlsx',[['Resumen',res],['Bitácora',BI],['Tareas',TA],['Movimientos',mov],['Reubicación',reu],['Auditoría',aud],['Sin TBD',sin],['Etiquetas',et],['BBDD',bb],['Ubicaciones',ub],['Precios',pr],['Config',cf]]);
   lsSet('ultimoRespaldo',hoyTxt());avisoRespaldo();resumen();});
 $('bkF').addEventListener('change',async ev=>{
@@ -665,20 +667,24 @@ $('t_leer').addEventListener('click',()=>{DRAFT=leerCorreos($('t_txt').value);
     await guardaTar();$('t_txt').value='';$('t_draft').innerHTML='';$('t_m').textContent=n+' tareas agregadas.';tareas();});});
 $('t_add').addEventListener('click',async()=>{const as=$('t_as').value.trim();if(!as)return;const hoy=hoyTxt(),ur=Number($('t_ur').value||0);
   S.tar.push({id:uid(),as,de:$('t_de').value.trim(),rp:$('t_rp').value.trim(),det:'',fe:'',cre:hoy,ur,lim:sumaHabiles(hoy,ur),est:'Pendiente',cum:''});await guardaTar();$('t_as').value='';tareas();});
-function kpiTar(){const hoy=hoyTxt(),c=S.tar.filter(t=>t.est==='Cumplida'),aT=c.filter(t=>t.cum<=t.lim).length,venc=S.tar.filter(t=>t.est!=='Cumplida'&&t.lim<hoy).length,
-  pr=S.tar.filter(t=>t.est!=='Cumplida'&&t.lim>=hoy&&t.lim<=sumaHabiles(hoy,1)).length,base=c.length+venc;
-  return{tot:S.tar.length,cum:c.length,aT,venc,pr,pct:base?Math.round(aT/base*100):null};}
+const ABIERTA=t=>t.est==='Pendiente';
+function kpiTar(){const hoy=hoyTxt(),mias=S.tar.filter(t=>t.est!=='No corresponde'),c=mias.filter(t=>t.est==='Cumplida'),aT=c.filter(t=>t.cum<=t.lim).length,
+  nr=mias.filter(t=>t.est==='No resuelta').length,venc=mias.filter(t=>ABIERTA(t)&&t.lim<hoy).length,
+  pr=mias.filter(t=>ABIERTA(t)&&t.lim>=hoy&&t.lim<=sumaHabiles(hoy,1)).length,base=c.length+nr+venc;
+  return{tot:mias.length,cum:c.length,aT,nr,venc,pr,pend:mias.filter(ABIERTA).length,noc:S.tar.length-mias.length,pct:base?Math.round(aT/base*100):null};}
 function tareas(){
   const k=kpiTar(),hoy=hoyTxt();
-  $('t_kpi').innerHTML=[['Cumplimiento a tiempo',k.pct==null?'–':k.pct+'%'],['Pendientes',S.tar.length-k.cum],['Vencidas',k.venc],['Vencen hoy o mañana',k.pr],['Cumplidas',k.cum]].map(([a,b])=>'<div class="kpi"><span>'+a+'</span><b>'+b+'</b></div>').join('');
-  const fe=$('t_fe').value,rows=S.tar.filter(t=>!fe||(fe==='pend'?t.est!=='Cumplida':t.est==='Cumplida')).sort((a,b)=>a.lim<b.lim?-1:1);
-  $('t_tb').innerHTML=rows.map(t=>{const v=t.est==='Cumplida'?(t.cum<=t.lim?'s0':'s3'):t.lim<hoy?'s1':t.lim<=sumaHabiles(hoy,1)?'s3':'s0';
-    const lbl=t.est==='Cumplida'?'Cumplida '+fdm(t.cum)+(t.cum<=t.lim?'':' (atrasada)'):t.lim<hoy?'Vencida':'Pendiente';
+  $('t_kpi').innerHTML=[['Cumplimiento a tiempo',k.pct==null?'–':k.pct+'%'],['Pendientes',k.pend],['Vencidas',k.venc],['Vencen hoy o mañana',k.pr],['Resueltas',k.cum],['No se pudieron',k.nr],['No me corresponden',k.noc]].map(([a,b])=>'<div class="kpi"><span>'+a+'</span><b>'+b+'</b></div>').join('');
+  const fe=$('t_fe').value,EST={pend:'Pendiente',cump:'Cumplida',nores:'No resuelta',nocor:'No corresponde'},rows=S.tar.filter(t=>!fe||t.est===EST[fe]).sort((a,b)=>a.lim<b.lim?-1:1);
+  $('t_tb').innerHTML=rows.map(t=>{const v=t.est==='Cumplida'?(t.cum<=t.lim?'s0':'s3'):t.est==='No resuelta'?'s1':t.est==='No corresponde'?'s-1':t.lim<hoy?'s1':t.lim<=sumaHabiles(hoy,1)?'s3':'s0';
+    const lbl=t.est==='Cumplida'?'Resuelta '+fdm(t.cum)+(t.cum<=t.lim?'':' (atrasada)'):t.est==='No resuelta'?'No se pudo resolver':t.est==='No corresponde'?'No me corresponde':t.lim<hoy?'Vencida':'Pendiente';
     return '<tr><td style="white-space:nowrap">'+fdm(t.lim)+'</td><td><b>'+esc(t.as)+'</b>'+(t.det?'<details><summary class="note">ver correo</summary><div class="note" style="white-space:pre-wrap">'+esc(t.det)+'</div></details>':'')+'</td><td>'+esc(t.de)+'</td><td>'+esc(t.rp)+'</td><td style="white-space:nowrap">'+fdm(t.cre)+'</td><td class="n">'+t.ur+'</td><td><span class="pill '+v+'">'+lbl+'</span></td><td style="white-space:nowrap">'+
-      (t.est!=='Cumplida'?'<button class="btn" data-tc="'+t.id+'">✔ Cumplida</button> <button class="btn" data-ti="'+t.id+'">📅</button> ':'<button class="btn" data-tr="'+t.id+'">Reabrir</button> ')+'<button class="btn" data-td="'+t.id+'">Borrar</button></td></tr>';}).join('')||'<tr><td colspan="8">Sin tareas.</td></tr>';}
+      (ABIERTA(t)?'<span class="note">¿Se resolvió?</span><br><button class="btn" data-tc="'+t.id+'">✔ Sí</button> <button class="btn" data-tn="'+t.id+'">✖ No se pudo</button> <button class="btn" data-tx="'+t.id+'">No me corresponde</button> <button class="btn" data-ti="'+t.id+'" title="Recordatorio en el calendario">📅</button> ':'<button class="btn" data-tr="'+t.id+'">Reabrir</button> ')+'<button class="btn" data-td="'+t.id+'">Borrar</button>'+(t.mot?'<div class="note">Motivo: '+esc(t.mot)+'</div>':'')+'</td></tr>';}).join('')||'<tr><td colspan="8">Sin tareas.</td></tr>';}
 $('t_fe').addEventListener('change',tareas);
-$('t_tb').addEventListener('click',async ev=>{const e=ev.target.dataset,t=S.tar.find(x=>x.id===(e.tc||e.ti||e.tr||e.td));if(!t)return;
-  if(e.tc){t.est='Cumplida';t.cum=hoyTxt();}if(e.tr){t.est='Pendiente';t.cum='';}
+$('t_tb').addEventListener('click',async ev=>{const e=ev.target.dataset,t=S.tar.find(x=>x.id===(e.tc||e.ti||e.tr||e.td||e.tn||e.tx));if(!t)return;
+  if(e.tc){t.est='Cumplida';t.cum=hoyTxt();}if(e.tr){t.est='Pendiente';t.cum='';t.mot='';}
+  if(e.tn){const m=prompt('¿Por qué no se pudo resolver? (opcional)');if(m===null)return;t.est='No resuelta';t.cum=hoyTxt();t.mot=m.trim();}
+  if(e.tx){t.est='No corresponde';t.cum=hoyTxt();}
   if(e.ti){ics([t]);return;}if(e.td){if(!confirm('¿Borrar esta tarea?'))return;S.tar=S.tar.filter(x=>x!==t);}
   await guardaTar();tareas();resumen();});
 function ics(ts){const al=$('t_rec').value.split(','),d=f=>f.replace(/-/g,''),nx=f=>{const x=new Date(f+'T12:00');x.setDate(x.getDate()+1);return x.toISOString().slice(0,10);},e=s=>String(s||'').replace(/[,;\\]/g,m=>'\\'+m).replace(/\n/g,'\\n');
@@ -687,11 +693,11 @@ function ics(ts){const al=$('t_rec').value.split(','),d=f=>f.replace(/-/g,''),nx
     al.forEach(n=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(t.as),'TRIGGER:-P'+n+'DT-9H','END:VALARM'));L.push('END:VEVENT');}
   L.push('END:VCALENDAR');claude.use('downloads').then(dl=>dl.save({filename:(ts.length===1?'Tarea '+t0(ts[0].as):'Tareas pendientes '+hoyTxt())+'.ics',data:new TextEncoder().encode(L.join('\r\n'))}));}
 const t0=s=>String(s).replace(/[\\/:*?"<>|]/g,'').slice(0,40);
-$('t_ics').addEventListener('click',()=>{const p=S.tar.filter(t=>t.est!=='Cumplida');if(p.length)ics(p);});
+$('t_ics').addEventListener('click',()=>{const p=S.tar.filter(ABIERTA);if(p.length)ics(p);});
 $('t_x').addEventListener('click',()=>{const k=kpiTar();
-  const H=[['Vence','Tarea','Solicitante','Responsable','Recibida','Urgencia (días hábiles)','Estado','Fecha cumplida','A tiempo','Detalle'],...S.tar.slice().sort((a,b)=>a.lim<b.lim?-1:1).map(t=>[fdm(t.lim),t.as,t.de,t.rp,fdm(t.cre),t.ur,t.est==='Cumplida'?'Cumplida':t.lim<hoyTxt()?'Vencida':'Pendiente',fdm(t.cum),t.est==='Cumplida'?(t.cum<=t.lim?'Sí':'No'):'',t.det])];
-  const por={};for(const t of S.tar){const o=por[t.de||'(sin solicitante)']||(por[t.de||'(sin solicitante)']={n:0,c:0,a:0});o.n++;if(t.est==='Cumplida'){o.c++;if(t.cum<=t.lim)o.a++;}}
-  const K=[['Indicador','Valor'],['Cumplimiento a tiempo',k.pct==null?'':k.pct+'%'],['Tareas totales',k.tot],['Cumplidas',k.cum],['Cumplidas a tiempo',k.aT],['Vencidas sin cumplir',k.venc],[],['Solicitante','Tareas','Cumplidas','A tiempo'],...Object.entries(por).map(([d,o])=>[d,o.n,o.c,o.a])];
+  const H=[['Vence','Tarea','Solicitante','Responsable','Recibida','Urgencia (días hábiles)','Estado','Fecha cumplida','A tiempo','Detalle'],...S.tar.slice().sort((a,b)=>a.lim<b.lim?-1:1).map(t=>[fdm(t.lim),t.as,t.de,t.rp,fdm(t.cre),t.ur,t.est==='Cumplida'?'Resuelta':t.est==='No resuelta'?'No se pudo resolver':t.est==='No corresponde'?'No me corresponde':t.lim<hoyTxt()?'Vencida':'Pendiente',fdm(t.cum),t.est==='Cumplida'?(t.cum<=t.lim?'Sí':'No'):'',(t.mot?'Motivo: '+t.mot+'\n':'')+t.det])];
+  const por={};for(const t of S.tar.filter(x=>x.est!=='No corresponde')){const o=por[t.de||'(sin solicitante)']||(por[t.de||'(sin solicitante)']={n:0,c:0,a:0});o.n++;if(t.est==='Cumplida'){o.c++;if(t.cum<=t.lim)o.a++;}}
+  const K=[['Indicador','Valor'],['Cumplimiento a tiempo',k.pct==null?'':k.pct+'%'],['Tareas mías',k.tot],['Resueltas',k.cum],['Resueltas a tiempo',k.aT],['No se pudieron resolver',k.nr],['Vencidas sin resolver',k.venc],['No me corresponden (no cuentan)',k.noc],[],['Solicitante','Tareas','Cumplidas','A tiempo'],...Object.entries(por).map(([d,o])=>[d,o.n,o.c,o.a])];
   bajar('Tareas de patio '+hoyTxt()+'.xlsx',[['KPI',K],['Tareas',H]]);});
 
 /* ---------- MAESTRO ---------- */
