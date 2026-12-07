@@ -115,7 +115,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <label class="note">Fecha <input id="fDia" type="date"></label></div>
 <input type="hidden" id="fOrd" value="ubi">
 <p class="note" style="margin:0 0 6px">Toca el título <b>Fecha</b>, <b>Ubicación</b> o <b>Pulg.</b> para ordenar; tócalo otra vez para invertir.</p>
-<div class="scroll" style="max-height:70vh"><table><thead id="invH"><tr><th data-s="f" class="srt">Fecha</th><th>Jornada</th><th data-s="u" class="srt">Ubicación ▲</th><th>TBD</th><th>Código</th><th>Descripción</th><th data-s="p" class="n srt">Pulg.</th><th>Alm.</th><th class="n">AX</th><th class="n">Físico</th><th class="n">Dif.</th><th>P</th><th>C</th><th>E-UBI</th><th>E-PROD</th><th>Estado</th><th>Pasillo</th></tr></thead><tbody id="invB"></tbody></table></div>
+<div class="scroll" style="max-height:70vh"><table><thead id="invH"><tr><th data-s="f" class="srt">Fecha</th><th>Jornada</th><th data-s="u" class="srt">Ubicación ▲</th><th>TBD</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th data-s="p" class="n srt">Pulg.</th><th>Alm.</th><th class="n">AX</th><th class="n">Físico</th><th class="n">Dif.</th><th>P</th><th>C</th><th>E-UBI</th><th>E-PROD</th><th>Estado</th><th>Pasillo</th></tr></thead><tbody id="invB"></tbody></table></div>
 </section>
 
 <section id="movimientos" class="band" hidden>
@@ -128,7 +128,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div class="box"><h3 style="font-size:18px">Material fuera de su pasillo</h3>
 <p class="note">Destino sugerido: primero donde ya hay del mismo TBD, luego del mismo código, y si no, una ubicación vacía del pasillo correcto (cada vacía se sugiere una sola vez).</p>
 <div class="row" style="margin:8px 0"><button class="btn pri" id="fueX">Descargar informe de reubicación</button><span class="note" id="fueN"></span></div>
-<div class="scroll"><table><thead><tr><th>Ubicación</th><th>TBD</th><th>Descripción</th><th>Alm.</th><th class="n">Físico</th><th>Pasillo correcto</th><th>Ubicación sugerida</th><th>Motivo</th></tr></thead><tbody id="movP"></tbody></table></div></div>
+<div class="scroll"><table><thead><tr><th>Ubicación</th><th>TBD</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>Alm.</th><th class="n">Físico</th><th>Pasillo correcto</th><th>Ubicación sugerida</th><th>Motivo</th></tr></thead><tbody id="movP"></tbody></table></div></div>
 </section>
 
 <section id="etiquetas" class="band" hidden>
@@ -158,7 +158,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <h2>Materiales sin TBD</h2>
 <p class="note">Líneas marcadas con "-" en código de barras. Si en una fecha posterior la misma ubicación y código ya tienen TBD, aparece asignado.</p>
 <div class="row" style="margin:12px 0"><button class="btn pri" id="sinX">Descargar informe para crear TBD</button><span class="note" id="sinN"></span></div>
-<div class="scroll"><table><thead><tr><th>Fecha</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th class="n">Físico</th><th>Estado</th></tr></thead><tbody id="sinB"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Fecha</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th class="n">Físico</th><th>Estado</th></tr></thead><tbody id="sinB"></tbody></table></div>
 </section>
 
 <section id="cargar" class="band" hidden>
@@ -311,8 +311,8 @@ function resumen(){
 $('board').addEventListener('click',ev=>{const b=ev.target.closest('.c');if(!b)return;const u=b.dataset.u,o=UB[u];
   document.querySelectorAll('.c.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
   $('detBox').innerHTML=!o||!o.lines.length?'<p style="margin:0"><b>'+esc(u)+'</b> · <span class="pill s-1">Sin revisar</span></p>':
-    '<p style="margin:0 0 8px"><b>'+esc(u)+'</b> · <span class="pill s'+(o.e===2?0:o.e)+'">'+EST[o.e]+'</span> · último conteo '+esc(o.f.split('-').reverse().join('-'))+'</p><div class="scroll"><table><tr><th>TBD</th><th>Descripción</th><th>Alm.</th><th class="n">AX</th><th class="n">Físico</th><th class="n">Dif.</th><th>P</th><th>C</th><th>E-UBI</th><th>E-PROD</th></tr>'+
-    o.lines.map(l=>'<tr><td>'+esc(l.tbd||'vacía')+'</td><td>'+esc(l.desc)+'</td><td>'+esc(l.alm)+'</td><td class="n">'+fmt(l.ax)+'</td><td class="n">'+fmt(l.fis)+'</td><td class="n">'+fmt(l.dif)+'</td>'+[l.P,l.C,l.EU,l.EP].map(v=>'<td'+(nz(v)?' class="s3"':'')+'>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</table></div>';
+    '<p style="margin:0 0 8px"><b>'+esc(u)+'</b> · <span class="pill s'+(o.e===2?0:o.e)+'">'+EST[o.e]+'</span> · último conteo '+esc(o.f.split('-').reverse().join('-'))+'</p><div class="scroll"><table><tr><th>TBD</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>Alm.</th><th class="n">AX</th><th class="n">Físico</th><th class="n">Dif.</th><th>P</th><th>C</th><th>E-UBI</th><th>E-PROD</th></tr>'+
+    o.lines.map(l=>'<tr><td>'+esc(l.tbd||'vacía')+'</td><td>'+esc(l.desc)+'</td><td>'+esc(l.conf)+'</td><td>'+esc(l.tam)+'</td><td>'+esc(l.ori)+'</td><td>'+esc(l.alm)+'</td><td class="n">'+fmt(l.ax)+'</td><td class="n">'+fmt(l.fis)+'</td><td class="n">'+fmt(l.dif)+'</td>'+[l.P,l.C,l.EU,l.EP].map(v=>'<td'+(nz(v)?' class="s3"':'')+'>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</table></div>';
   $('detBox').scrollIntoView({block:'nearest',behavior:'smooth'});});
 
 function inventario(){
@@ -336,7 +336,7 @@ function inventario(){
       if(O==='ud')return -u||(a.f<b.f?1:-1);if(O==='pa')return pa!==pb?pa-pb:u;if(O==='pd')return pa!==pb?pb-pa:u;return u||(a.f<b.f?1:-1);});
   $('invN').textContent=rows.length+' líneas';
   $('invB').innerHTML=rows.map(L=>{const fx=hist?null:FU[key(L)];
-    return '<tr><td style="white-space:nowrap">'+esc(L.f.split('-').reverse().join('-'))+'</td><td>'+esc(jornada(L))+'</td><td style="white-space:nowrap">'+esc(L.ubi)+'</td><td>'+esc(L.tbd)+'</td><td>'+esc(L.cod)+'</td><td>'+esc(L.desc)+'</td><td class="n">'+esc(pulgTxt(L.desc))+'</td><td>'+esc(L.alm)+'</td><td class="n">'+fmt(L.ax)+'</td><td class="n">'+fmt(L.fis)+'</td><td class="n">'+fmt(L.dif)+'</td>'+
+    return '<tr><td style="white-space:nowrap">'+esc(L.f.split('-').reverse().join('-'))+'</td><td>'+esc(jornada(L))+'</td><td style="white-space:nowrap">'+esc(L.ubi)+'</td><td>'+esc(L.tbd)+'</td><td>'+esc(L.cod)+'</td><td>'+esc(L.desc)+'</td><td>'+esc(L.conf)+'</td><td>'+esc(L.tam)+'</td><td>'+esc(L.ori)+'</td><td class="n">'+esc(pulgTxt(L.desc))+'</td><td>'+esc(L.alm)+'</td><td class="n">'+fmt(L.ax)+'</td><td class="n">'+fmt(L.fis)+'</td><td class="n">'+fmt(L.dif)+'</td>'+
     [L.P,L.C,L.EU,L.EP].map(v=>'<td'+(nz(v)?' class="s3"':'')+'>'+esc(v)+'</td>').join('')+'<td><span class="pill s'+L.e+'">'+EST[L.e]+'</span></td><td>'+(esPulmon(L.ubi)?'Pulmón':fx?'⚠ Fuera → '+esc(fx.u||rango(fx.ok)):'')+'</td></tr>';}).join('');
 }
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -374,7 +374,7 @@ function movimientos(){
   $('movR').innerHTML=real.map(r=>'<tr><td>'+esc(r.tbd)+'</td><td>'+esc(r.alm)+'</td><td>'+esc(r.ubi)+'</td><td class="n">'+fmt(r.q)+'</td></tr>').join('')||'<tr><td colspan="4">Nada.</td></tr>';
   $('movA').innerHTML=entre.map(r=>'<tr><td>'+esc(r.tbd)+'</td><td>'+esc(r.de)+'</td><td>'+esc(r.a)+'</td><td class="n">'+fmt(r.q)+'</td></tr>').join('')||'<tr><td colspan="4">Nada.</td></tr>';
   $('fueN').textContent=FUERA.length+' líneas fuera de su pasillo';
-  $('movP').innerHTML=FUERA.map(x=>'<tr><td>'+esc(x.L.ubi)+'</td><td>'+esc(x.L.tbd)+'</td><td>'+esc(x.L.desc)+'</td><td>'+esc(x.L.alm)+'</td><td class="n">'+fmt(x.L.fis)+'</td><td>'+esc(rango(x.ok))+'</td><td><b>'+esc(x.u||'–')+'</b></td><td>'+esc(x.mot)+'</td></tr>').join('')||'<tr><td colspan="8">Nada.</td></tr>';
+  $('movP').innerHTML=FUERA.map(x=>'<tr><td>'+esc(x.L.ubi)+'</td><td>'+esc(x.L.tbd)+'</td><td>'+esc(x.L.cod)+'</td><td>'+esc(x.L.desc)+'</td><td>'+esc(x.L.conf)+'</td><td>'+esc(x.L.tam)+'</td><td>'+esc(x.L.ori)+'</td><td>'+esc(x.L.alm)+'</td><td class="n">'+fmt(x.L.fis)+'</td><td>'+esc(rango(x.ok))+'</td><td><b>'+esc(x.u||'–')+'</b></td><td>'+esc(x.mot)+'</td></tr>').join('')||'<tr><td colspan="12">Nada.</td></tr>';
 }
 
 function etiquetas(){
@@ -401,7 +401,7 @@ let SIN=[];
 function sinTbd(){
   const rows=S.lines.filter(L=>L.tbd==='-').map(L=>{const later=S.lines.find(M=>M.ubi===L.ubi&&M.cod===L.cod&&M.f>L.f&&!nz(M.tbd)&&M.tbd!=='-');return{L,later};});
   SIN=rows.filter(r=>!r.later).map(r=>r.L);$('sinN').textContent=SIN.length+' pendientes de TBD';$('sinX').disabled=!SIN.length;
-  $('sinB').innerHTML=rows.map(({L,later})=>'<tr><td>'+esc(L.f)+'</td><td>'+esc(L.ubi)+'</td><td>'+esc(L.cod)+'</td><td>'+esc(L.desc)+'</td><td class="n">'+fmt(L.fis)+'</td><td>'+(later?'TBD asignado: '+esc(later.tbd):'Pendiente de TBD')+'</td></tr>').join('')||'<tr><td colspan="6">No hay materiales sin TBD.</td></tr>';
+  $('sinB').innerHTML=rows.map(({L,later})=>'<tr><td>'+esc(L.f)+'</td><td>'+esc(L.ubi)+'</td><td>'+esc(L.cod)+'</td><td>'+esc(L.desc)+'</td><td>'+esc(L.conf)+'</td><td>'+esc(L.tam)+'</td><td>'+esc(L.ori)+'</td><td class="n">'+fmt(L.fis)+'</td><td>'+(later?'TBD asignado: '+esc(later.tbd):'Pendiente de TBD')+'</td></tr>').join('')||'<tr><td colspan="9">No hay materiales sin TBD.</td></tr>';
 }
 
 /* ---------- Excel ---------- */
