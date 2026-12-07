@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patio Tubexa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sala de control de patio, sobria y directa
+   IDEA: el tablero de ubicaciones pintado en la pared de la oficina de logística
+   PICTURE: el layout del patio, pasillo por pasillo, con su semáforo
+   COLOUR and TYPE: acero, negro, blanco, rojo alarma; Inter Tight + Inter
+   LAYOUT: una lectura grande de avance y el tablero a su lado; pestañas por módulo */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#16191c);--panel:light-dark(#d5dbe0,#22272b);--card:light-dark(#fff,#1d2125);--ink:light-dark(#111,#eef1f3);--mute:light-dark(#55606a,#9aa5ae);--line:light-dark(#c3cbd2,#343b41);--red:#e8251a;--grn:#2e9e4f;--yel:#f2c230;--org:#f08a24;--acc:light-dark(#111,#eef1f3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;font-size:16px}
+.band{padding:clamp(16px,3vw,32px) max(4vw,14px)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--acc);color:var(--bg);padding:14px max(4vw,14px);display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;justify-content:space-between}
+header h1{font-size:24px}header p{margin:0;font-size:14px;opacity:.8}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px max(4vw,14px);background:var(--panel);position:sticky;top:0;z-index:5}
+nav a{flex:none;padding:10px 14px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav a[aria-current]{background:var(--acc);color:var(--bg)}
+.note{font-size:13px;color:var(--mute)}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--acc);color:var(--bg)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,nav a:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+input,select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--panel);position:sticky;top:0}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;color:#111}
+.s0,.s2{background:var(--grn);color:#fff}.s1{background:var(--red);color:#fff}.s3{background:var(--org)}.s-1{background:var(--yel)}
+section[hidden]{display:none}
+th.srt{cursor:pointer;text-decoration:underline dotted;white-space:nowrap}
+#fPanel[hidden]{display:none}
+</style>
+<header><h1>Patio Tubexa</h1><p id="estadoCarga">Cargando datos…</p></header>
+<nav id="nav">
+<a href="#resumen">Resumen</a><a href="#inventario">Inventario</a><a href="#movimientos">Movimientos</a><a href="#etiquetas">Etiquetas</a><a href="#auditoria">Auditoría</a><a href="#sin-tbd">Sin TBD</a><a href="#cargar">Cargar Excel</a><a href="#proximos">Próximos módulos</a>
+</nav>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:20px}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+.big{font:700 clamp(56px,9vw,96px)/1 "Inter Tight",sans-serif}
+.cnt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.cnt div{background:var(--card);border-radius:10px;padding:10px;border-left:6px solid}
+.cnt b{display:block;font:700 26px "Inter Tight",sans-serif}
+.cnt span{font-size:13px;color:var(--mute)}
+.board{background:var(--panel);border-radius:12px;padding:12px;display:grid;gap:6px}
+.grid{display:grid;gap:3px;align-items:center;min-width:560px}
+.grid>b{font-size:12px}
+.num{font-size:10px;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
+.c{width:100%;height:20px;border-radius:4px;border:0;padding:0;cursor:pointer}
+.dup{display:grid;gap:2px}.dup .c{height:9px}
+.c.sel{outline:3px solid var(--ink);outline-offset:1px}
+#detBox{margin:0 0 10px;padding:12px}
+#detBox table{font-size:13px}
+details summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips span{background:var(--panel);border-radius:6px;padding:3px 8px;font-size:12px;color:var(--ink)}
+.c:focus-visible{outline:2px solid var(--ink)}
+#detUb{min-height:1.5em}
+</style>
+<section id="resumen" class="band">
+<div class="top">
+<div>
+<h2>Avance acumulado</h2>
+<div class="big" id="pct">–</div>
+<p class="note" id="pctTxt">ubicaciones verificadas de 291</p>
+<div class="cnt">
+<div style="border-color:var(--grn)"><b id="nVer">–</b><span>Verificadas</span></div>
+<div style="border-color:var(--red)"><b id="nPen">–</b><span>Pendientes</span></div>
+<div style="border-color:var(--yel)"><b id="nSin">–</b><span>Sin revisar</span></div>
+</div>
+<p class="note" id="nExtra"></p>
+<div class="box"><h3 style="font-size:18px">Avisos</h3><div id="avisos" class="note">–</div></div>
+</div>
+<div>
+<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>Layout del patio</h2>
+<span class="note"><span class="pill s0">Verde</span> <span class="pill s1">Rojo</span> <span class="pill s3">Naranjo: requisito en blanco</span> <span class="pill s-1">Sin revisar</span></span></div>
+<div id="detBox" class="box"><p id="detUb" class="note" style="margin:0">Toca una ubicación para ver su detalle aquí.</p></div>
+<div class="board scroll" id="board"></div>
+</div>
+</div>
+</section>
+
+<section id="inventario" class="band" hidden>
+<h2>Base de datos de inventario</h2>
+<p class="note" id="invNota">Último registro de cada ubicación. Estado calculado con las reglas acordadas.</p>
+<div class="row" style="margin:12px 0 6px"><input id="fTxt" placeholder="Buscar TBD, código, ubicación o fecha (dd-mm)" style="flex:1 1 260px">
+<select id="fPas"><option value="">Todos los pasillos</option></select>
+<select id="fEst"><option value="">Todos los estados</option><option value="0">Verde</option><option value="2">Verde (vacía)</option><option value="1">Rojo</option><option value="3">Naranjo</option></select>
+<button class="btn" id="fMas" aria-expanded="false">Más filtros</button><button class="btn" id="fLimpiar">Limpiar</button><span class="note" id="invN"></span></div>
+<div class="row" id="fPanel" hidden style="margin:0 0 12px;padding:10px;background:var(--panel);border-radius:10px">
+<select id="fVis"><option value="ult">Último registro por ubicación</option><option value="hist">Todo el historial</option></select>
+<select id="fFue"><option value="">Pasillo correcto e incorrecto</option><option value="1">Solo fuera de su pasillo</option></select>
+<select id="fPul"><option value="">Todas las pulgadas</option></select>
+<select id="fJor"><option value="">Todas las jornadas</option><option>Día hábil</option><option>HHEE</option></select>
+<select id="fAno"><option value="">Todos los años</option></select>
+<select id="fMes"><option value="">Todos los meses</option></select>
+<label class="note">Fecha <input id="fDia" type="date"></label></div>
+<input type="hidden" id="fOrd" value="ubi">
+<p class="note" style="margin:0 0 6px">Toca el título <b>Fecha</b>, <b>Ubicación</b> o <b>Pulg.</b> para ordenar; tócalo otra vez para invertir.</p>
+<div class="scroll" style="max-height:70vh"><table><thead id="invH"><tr><th data-s="f" class="srt">Fecha</th><th>Jornada</th><th data-s="u" class="srt">Ubicación ▲</th><th>TBD</th><th>Código</th><th>Descripción</th><th data-s="p" class="n srt">Pulg.</th><th>Alm.</th><th class="n">AX</th><th class="n">Físico</th><th class="n">Dif.</th><th>P</th><th>C</th><th>E-UBI</th><th>E-PROD</th><th>Estado</th><th>Pasillo</th></tr></thead><tbody id="invB"></tbody></table></div>
+</section>
+
+<section id="movimientos" class="band" hidden>
+<h2>Movimientos sugeridos</h2>
+<p class="note">Por cada TBD y almacén, cruza ubicaciones donde el sistema tiene de más con las que tienen de menos. Prefiere destinos del pasillo que corresponde. Lote PI→PI.</p>
+<div class="row" style="margin:12px 0"><button class="btn pri" id="movX">Descargar Excel para diario</button><span class="note" id="movN"></span></div>
+<div class="scroll"><table><thead><tr><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>Lote</th><th>Almacén</th><th>Desde</th><th>Hasta</th><th class="n">Cantidad (ML)</th></tr></thead><tbody id="movB"></tbody></table></div>
+<div class="box"><h3 style="font-size:18px">No se compensan: diferencia real (va a auditoría)</h3><div class="scroll"><table><thead><tr><th>TBD</th><th>Almacén</th><th>Ubicación</th><th class="n">Diferencia (ML)</th></tr></thead><tbody id="movR"></tbody></table></div></div>
+<div class="box"><h3 style="font-size:18px">Posible traspaso entre almacenes (decides tú con el supervisor)</h3><div class="scroll"><table><thead><tr><th>TBD</th><th>Sobra en</th><th>Falta en</th><th class="n">ML</th></tr></thead><tbody id="movA"></tbody></table></div></div>
+<div class="box"><h3 style="font-size:18px">Material fuera de su pasillo</h3>
+<p class="note">Destino sugerido: primero donde ya hay del mismo TBD, luego del mismo código, y si no, una ubicación vacía del pasillo correcto (cada vacía se sugiere una sola vez).</p>
+<div class="row" style="margin:8px 0"><button class="btn pri" id="fueX">Descargar informe de reubicación</button><span class="note" id="fueN"></span></div>
+<div class="scroll"><table><thead><tr><th>Ubicación</th><th>TBD</th><th>Descripción</th><th>Alm.</th><th class="n">Físico</th><th>Pasillo correcto</th><th>Ubicación sugerida</th><th>Motivo</th></tr></thead><tbody id="movP"></tbody></table></div></div>
+</section>
+
+<section id="etiquetas" class="band" hidden>
+<h2>Etiquetas e identificación</h2>
+<div class="box"><h3 style="font-size:18px">Etiquetas de producto por imprimir</h3>
+<p class="note">Pega esta lista en el buscador de AX.</p>
+<textarea id="tbdList" readonly style="width:100%;min-height:80px;font:14px ui-monospace,monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)"></textarea>
+<div class="row"><button class="btn" id="tbdCopy">Copiar lista</button><span class="note" id="tbdN"></span></div>
+<div class="scroll"><table><thead><tr><th>TBD</th><th>Descripción</th><th class="n">Etiquetas</th><th>Ubicaciones</th></tr></thead><tbody id="tbdB"></tbody></table></div></div>
+<div class="box"><h3 style="font-size:18px">Carteles y etiquetas de ubicación faltantes</h3><p id="cartN" class="note"></p></div>
+<div class="box"><h3 style="font-size:18px">Pedestales faltantes (pedir al jefe de patio)</h3><p id="pedN" class="note"></p></div>
+</section>
+
+<section id="auditoria" class="band" hidden>
+<h2>Informe de auditoría</h2>
+<p class="note">Líneas con diferencia en el último registro de cada ubicación, valorizadas con el precio ML manual o, si falta, el precio de coste de los diarios.</p>
+<div class="cnt" style="max-width:720px"><div style="border-color:var(--red)"><b id="audN">–</b><span>Líneas con diferencia</span></div><div style="border-color:var(--ink)"><b id="audT">–</b><span>Total valorizado</span></div><div style="border-color:var(--org)"><b id="audS">–</b><span>Sin precio</span></div></div>
+<div class="row" style="margin:12px 0"><button class="btn pri" id="audX">Descargar Excel para auditoría</button></div>
+<div class="scroll"><table><thead><tr><th>Ubicación</th><th>TBD</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>Alm.</th><th class="n">AX</th><th class="n">Contado</th><th class="n">Dif.</th><th class="n">$ ML</th><th class="n">$ Dif.</th></tr></thead><tbody id="audB"></tbody></table></div>
+<div class="top" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+<div class="box" style="margin:0"><h3 style="font-size:18px">Por diámetro</h3><table><tbody id="audD"></tbody></table></div>
+<div class="box" style="margin:0"><h3 style="font-size:18px">Por código</h3><div class="scroll" style="max-height:320px"><table><tbody id="audC"></tbody></table></div></div>
+</div>
+</section>
+
+<section id="sin-tbd" class="band" hidden>
+<h2>Materiales sin TBD</h2>
+<p class="note">Líneas marcadas con "-" en código de barras. Si en una fecha posterior la misma ubicación y código ya tienen TBD, aparece asignado.</p>
+<div class="row" style="margin:12px 0"><button class="btn pri" id="sinX">Descargar informe para crear TBD</button><span class="note" id="sinN"></span></div>
+<div class="scroll"><table><thead><tr><th>Fecha</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th class="n">Físico</th><th>Estado</th></tr></thead><tbody id="sinB"></tbody></table></div>
+</section>
+
+<section id="cargar" class="band" hidden>
+<h2>Cargar el Excel del día</h2>
+<p>Sube tu libro "planilla carbono patio". La app lee la hoja <b>BBDD</b>, revisa que los cálculos coincidan y agrega solo las líneas nuevas.</p>
+<div class="row"><input type="file" id="file" accept=".xlsx,.xlsm,.xls"><button class="btn pri" id="addBtn" disabled>Agregar líneas nuevas</button></div>
+<div id="prev" class="box" hidden></div>
+<div class="box"><h3 style="font-size:18px">Respaldo</h3>
+<p class="note" id="bkNota">Descarga un respaldo al final de cada día. Sirve para no perder datos y para pasarlos a otro computador.</p>
+<div class="row"><button class="btn pri" id="bkX">Descargar todo (Excel)</button>
+<label class="btn" style="display:inline-flex;align-items:center">Cargar respaldo<input type="file" id="bkF" accept=".xlsx" hidden></label><span class="note" id="bkM"></span></div></div>
+<div class="box"><h3 style="font-size:18px">Ajustes</h3>
+<div class="row"><label>Umbral de diámetro (pulg.) <input id="cfgU" type="number" step="2" style="width:90px"></label>
+<label>N° siguiente requisición LOG <input id="cfgL" type="number" style="width:110px"></label>
+<button class="btn" id="cfgS">Guardar ajustes</button><span class="note" id="cfgM"></span></div></div>
+</section>
+
+<section id="proximos" class="band" hidden>
+<h2>Próximos módulos</h2>
+<p class="note">Se construyen después de probar este borrador.</p>
+<ul id="prox"></ul>
+</section>
+
+<script>
+/* Modo externo (GitHub Pages): sin Claude, los datos se guardan en este navegador (IndexedDB). */
+if(!window.claude){(function(){
+  let P=null;const abrir=()=>P||(P=new Promise((ok,ko)=>{const r=indexedDB.open('patio-tubexa',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);}));
+  const tx=async(modo,fn)=>{const d=await abrir();return new Promise((ok,ko)=>{const t=d.transaction('docs',modo),r=fn(t.objectStore('docs'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error);});};
+  const todos=async()=>{const d=await abrir();return new Promise((ok,ko)=>{const out=[],c=d.transaction('docs').objectStore('docs').openCursor();c.onsuccess=()=>{const x=c.result;if(x){out.push([x.key,x.value]);x.continue();}else ok(out);};c.onerror=()=>ko(c.error);});};
+  const snap=(id,v)=>({id,exists:v!==undefined,data:()=>v});
+  const db={doc:p=>({get:async()=>snap(p.split('/').pop(),await tx('readonly',s=>s.get(p))),set:async v=>tx('readwrite',s=>s.put(v,p))}),
+    collection:c=>({get:async()=>({docs:(await todos()).filter(([k])=>k.startsWith(c+'/')).map(([k,v])=>snap(k.slice(c.length+1),v))})})};
+  const downloads={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);}};
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+  window.claude={local:true,use:async n=>n==='db'?db:n==='downloads'?downloads:null};
+})();}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n==null||n===''?'':Number(n).toLocaleString('es-CL');
+const peso=n=>n==null?'':(n<0?'-':'')+'$'+Math.round(Math.abs(n)).toLocaleString('es-CL');
+const S={lines:[],ubic:[],precios:{},cfg:{umbral:12,log:280},db:null,pending:null};
+const EST={0:'Verde','2':'Verde (vacía)',1:'Rojo',3:'Naranjo','-1':'Sin revisar'};
+const PROX=['Bitácora: texto libre, actividades rutinarias o casuales, importancia alta/media/baja','Tareas de patio: pegar correos, urgencia en días, recordatorio en el celular, cumplimiento','Importaciones: RP-0024 desde texto, camiones con n° de factura y patente, horas extra','Cubicación: unidades por paquete y capacidad por ubicación (alto máx. 9 m, cuartones 10x10)','Dotación y estándar de inventario: quién participa, rol y capacitación','Requisiciones LOG con número correlativo editable (responsable Roy Jackson González)','Guías ISO EASY: Permiso laboral RI-0072','Cronograma y Gantt: tiempos reales vs teóricos','Vista jefe de planta: KPIs por día y mes, bitácora resumida (en Excel)'];
+$('prox').innerHTML=PROX.map(t=>'<li>'+esc(t)+'</li>').join('');
+
+const UBIC_DEF=[{"p":"PA-01","u":["PA-01-01-0","PA-01-02-0","PA-01-03-0","PA-01-04-0","PA-01-05-0","PA-01-06-0","PA-01-07-0","PA-01-08-0","PA-01-09-0","PA-01-10-0","PA-01-11-0","PA-01-12-0","PA-01-13-0","PA-01-14-0","PA-01-15-0","PA-01-16-0","PA-01-17-0","PA-01-18-0","PA-01-19-0","PA-01-20-0","PA-01-21-0","PA-01-22-0","PA-01-23-0","PA-01-24-0","PA-01-25-0","PA-01-26-0"]},{"p":"PA-02","u":["PA-02-01-0","PA-02-02-0","PA-02-03-0"]},{"p":"PA-03","u":["PA-03-01-0","PA-03-02-0","PA-03-03-0","PA-03-04-0","PA-03-05-0","PA-03-06-0","PA-03-07-0","PA-03-08-0","PA-03-09-0","PA-03-10-0","PA-03-11-0"]},{"p":"PA-04","u":["PA-04-01-0","PA-04-02-0","PA-04-03-0","PA-04-04-0","PA-04-05-0","PA-04-06-0","PA-04-07-0","PA-04-08-0","PA-04-09-0","PA-04-10-0","PA-04-11-0"]},{"p":"PA-05","u":["PA-05-01-0","PA-05-02-0","PA-05-03-0","PA-05-04-0","PA-05-05-0","PA-05-06-0","PA-05-07-0","PA-05-08-0","PA-05-09-0","PA-05-10-0","PA-05-11-0"]},{"p":"PA-07","u":["PA-07-01-0","PA-07-02-0","PA-07-03-0","PA-07-04-0","PA-07-05-0","PA-07-06-0","PA-07-07-0","PA-07-08-0","PA-07-09-0","PA-07-10-0","PA-07-11-0","PA-07-12-0","PA-07-13-0","PA-07-14-0","PA-07-15-0","PA-07-16-0","PA-07-17-0","PA-07-18-0","PA-07-19-0","PA-07-20-0","PA-07-21-0","PA-07-22-0"]},{"p":"PA-08","u":["PA-08-01-0","PA-08-02-0","PA-08-03-0","PA-08-04-0","PA-08-05-0","PA-08-06-0","PA-08-07-0","PA-08-08-0","PA-08-09-0","PA-08-10-0","PA-08-11-0","PA-08-12-0","PA-08-13-0","PA-08-14-0","PA-08-15-0","PA-08-16-0","PA-08-17-0","PA-08-18-0","PA-08-19-0","PA-08-20-0","PA-08-21-0","PA-08-22-0"]},{"p":"PA-09","u":["PA-09-01-0","PA-09-02-0","PA-09-03-0","PA-09-04-0","PA-09-05-0","PA-09-06-0","PA-09-07-0","PA-09-08-0","PA-09-09-0","PA-09-10-0","PA-09-11-0","PA-09-12-0","PA-09-13-0","PA-09-14-0","PA-09-15-0","PA-09-16-0","PA-09-17-0","PA-09-18-0","PA-09-19-0","PA-09-20-0","PA-09-21-0"]},{"p":"PA-10","u":["PA-10-01-0","PA-10-02-0","PA-10-03-0","PA-10-04-0","PA-10-05-0","PA-10-06-0","PA-10-07-0","PA-10-08-0","PA-10-09-0","PA-10-10-0","PA-10-11-0","PA-10-12-0","PA-10-13-0","PA-10-14-0","PA-10-15-0","PA-10-16-0","PA-10-17-0","PA-10-18-0","PA-10-19-0","PA-10-20-0","PA-10-21-0"]},{"p":"PA-11","u":["PA-11-01-0","PA-11-02-0","PA-11-03-0","PA-11-04-0","PA-11-05-0","PA-11-06-0","PA-11-07-0","PA-11-08-0","PA-11-09-0","PA-11-10-0","PA-11-11-0","PA-11-12-0","PA-11-13-0","PA-11-14-0","PA-11-15-0","PA-11-16-0","PA-11-17-0","PA-11-18-0","PA-11-19-0","PA-11-20-0","PA-11-21-0"]},{"p":"PA-12","u":["PA-12-01-0","PA-12-02-0","PA-12-03-0","PA-12-04-0","PA-12-05-0","PA-12-06-0"]},{"p":"PA-13","u":["PA-13-01-0","PA-13-02-0","PA-13-03-0","PA-13-04-0","PA-13-05-0","PA-13-06-0"]},{"p":"PA-14","u":["PA-14-01-0","PA-14-02-0","PA-14-03-0","PA-14-04-0","PA-14-05-0","PA-14-06-0"]},{"p":"PA-15","u":["PA-15-01-0","PA-15-02-0","PA-15-03-0","PA-15-04-0","PA-15-05-0","PA-15-06-0","PA-15-07-0"]},{"p":"PA-16","u":["PA-16-01-0","PA-16-02-0","PA-16-03-0","PA-16-04-0","PA-16-05-0","PA-16-06-0","PA-16-07-0"]},{"p":"PA-17","u":["PA-17-01-0","PA-17-02-0","PA-17-03-0","PA-17-04-0","PA-17-05-0","PA-17-06-0","PA-17-07-0"]},{"p":"PA-18","u":["PA-18-01-0","PA-18-02-0","PA-18-03-0","PA-18-04-0","PA-18-05-0","PA-18-06-0","PA-18-07-0"]},{"p":"PA-19","u":["PA-19-01-0","PA-19-02-0","PA-19-03-0","PA-19-04-0"]},{"p":"PA-20","u":["PA-20-01-0","PA-20-32-0"]},{"p":"PA-21","u":["PA-21-01-0","PA-21-02-0","PA-21-03-0","PA-21-04-0","PA-21-05-0","PA-21-06-0","PA-21-07-0","PA-21-08-0"]},{"p":"PA-22","u":["PA-22-01-0","PA-22-02-0","PA-22-03-0","PA-22-04-0","PA-22-05-0","PA-22-06-0","PA-22-07-0"]},{"p":"PA-23","u":["PA-23-01-0","PA-23-02-0","PA-23-03-0","PA-23-04-0","PA-23-05-0","PA-23-06-0"]},{"p":"PA-24","u":["PA-24-01-0","PA-24-02-0","PA-24-03-0","PA-24-04-0","PA-24-05-0","PA-24-06-0","PA-24-07-0"]},{"p":"PA-26","u":["PA-26-01-A","PA-26-01-B","PA-26-02-A","PA-26-02-B","PA-26-03-A","PA-26-03-B","PA-26-04-A","PA-26-04-B","PA-26-05-A","PA-26-05-B"]},{"p":"PA-27","u":["PA-27-01-A","PA-27-01-B","PA-27-02-A","PA-27-02-B","PA-27-03-A","PA-27-03-B","PA-27-04-A","PA-27-04-B","PA-27-05-A","PA-27-05-B"]},{"p":"PA-28","u":["PA-28-01-A","PA-28-01-B","PA-28-02-A","PA-28-02-B","PA-28-03-A","PA-28-03-B","PA-28-04-A","PA-28-04-B","PA-28-05-A","PA-28-05-B"]},{"p":"PA-29","u":["PA-29-01-A","PA-29-01-B","PA-29-02-A","PA-29-02-B","PA-29-03-A","PA-29-03-B","PA-29-04-A","PA-29-04-B","PA-29-05-A","PA-29-05-B"]},{"p":"PA-30","u":["PA-30-01-0","PA-30-02-0","PA-30-03-0"]}];
+/* ---------- reglas ---------- */
+const nz=v=>v===undefined||v===null||v==='';
+function estadoLinea(L){
+  const vac=nz(L.tbd)&&nz(L.cod)&&Number(L.ax||0)===0&&Number(L.fis||0)===0;
+  const req=[L.P,L.C,L.EU,L.EP];
+  const cuad=(nz(L.ax)||nz(L.fis))?null:(Number(L.fis)-Number(L.ax)===0?0:1);
+  if(req.some(v=>Number(v)===1)||cuad===1) return 1;
+  if(req.some(nz)||cuad===null) return 3;
+  return vac?2:0;
+}
+function jornada(L){
+  if(L.hora){const [h,m]=String(L.hora).split(':').map(Number);const t=h*60+(m||0);const d=new Date(L.f+'T12:00').getDay();
+    const fin=d===5?16*60+30:17*60; return (d>=1&&d<=5&&t>=480&&t<=fin)?'Día hábil':'HHEE';}
+  return L.jm||'';
+}
+function pulg(desc){const m=/D=\s*(\d+)(?:[.,](\d+)\/(\d+)|\/(\d+))?"/.exec(desc||'');if(!m)return null;
+  let v=+m[1];if(m[2])v+= +m[2]/+m[3];if(m[4])v=+m[1]/+m[4];return v;}
+function pulgTxt(desc){const m=/D=\s*([\d.,\/]+)"/.exec(desc||'');return m?m[1].replace(/\.(?=\d+\/)/,' ')+'"':'';}
+function norma(desc){const u=(desc||'').toUpperCase();if(/ISO ?65/.test(u))return'ISO';if(/A106|SEAMLESS/.test(u))return'A106';if(/A53/.test(u))return'A53';return'';}
+function pasilloDe(u){return (u||'').slice(0,5);}
+function pasillosOk(L){
+  const a=L.alm||'';
+  if(a==='12REPA')return['PA-01','PA-02'];if(a==='12DASS'||a==='12RESE')return['PA-01'];
+  const d=pulg(L.desc),n=norma(L.desc),U=S.cfg.umbral||12,big=[];
+  for(let i=12;i<=24;i++)if(i!==20)big.push('PA-'+String(i).padStart(2,'0'));
+  if(n==='ISO')return['PA-03','PA-04','PA-05'];
+  if(n==='A106')return['PA-07','PA-08'];
+  if(d!=null&&d===U&&n==='A53'){const a53=['PA-08','PA-09','PA-10','PA-11'],r=ocup(a53)<=ocup(big)?[...a53,...big]:[...big,...a53];
+    r.lbl=ocup(a53)<=ocup(big)?'PA-08 a PA-11 (o PA-12 a PA-24)':'PA-12 a PA-24 (o PA-08 a PA-11)';return r;}
+  if(d!=null&&d>=U)return big;
+  if(n==='A53')return['PA-08','PA-09','PA-10','PA-11'];
+  if(a==='1201'){const t=[];for(let i=3;i<=24;i++)if(i!==6&&i!==20)t.push('PA-'+String(i).padStart(2,'0'));return t;}
+  return null;
+}
+/* metros lineales (físico, último conteo) en un grupo de pasillos */
+let OCC={};
+function ocup(ps){const k=ps.join();if(k in OCC)return OCC[k];
+  return OCC[k]=LAST.filter(l=>ps.includes(pasilloDe(l.ubi))).reduce((t,l)=>t+Number(l.fis||0),0);}
+function esPulmon(u){const p=pasilloDe(u);if(['PA-20','PA-26','PA-27','PA-28','PA-29','PA-30'].includes(p))return true;
+  if(['PA-03','PA-04','PA-05'].includes(p)){const k=+u.slice(6,8);return k>=1&&k<=5;}return false;}
+
+/* ---------- estado derivado ---------- */
+let LAST=[],UB={};
+/* PA-26 a PA-29 tienen lado A y B. Un registro antiguo "PA-26-01-0" vale para los dos lados. */
+const DOBLES=['PA-26','PA-27','PA-28','PA-29'];
+function claves(u){u=u||'';if(DOBLES.includes(u.slice(0,5))&&/-0$/.test(u)){const b=u.slice(0,9);return[b+'A',b+'B'];}return[u];}
+function recalcular(){
+  const maxF={};for(const L of S.lines)for(const k of claves(L.ubi)){if(!maxF[k]||L.f>maxF[k])maxF[k]=L.f;}
+  LAST=S.lines.filter(L=>claves(L.ubi).some(k=>L.f===maxF[k])).map(L=>({...L,e:estadoLinea(L),dif:(nz(L.ax)||nz(L.fis))?null:Number(L.fis)-Number(L.ax)}));
+  UB={};for(const u of S.ubic.flatMap(p=>p.u))UB[u]={e:-1,f:null,lines:[]};
+  for(const L of LAST)for(const k of claves(L.ubi)){if(L.f!==maxF[k])continue;const o=UB[k]||(UB[k]={e:-1,f:null,lines:[],extra:true});o.lines.push(L);o.f=L.f;}
+  for(const o of Object.values(UB)){if(!o.lines.length)continue;const es=o.lines.map(l=>l.e);
+    o.e=es.includes(1)?1:es.includes(3)?3:es.includes(0)?0:2;}
+  OCC={};calcFuera();render();
+}
+/* material fuera de su pasillo + ubicación sugerida */
+let FUERA=[],FU={};
+const rango=ok=>ok.lbl?ok.lbl:ok.length>4?ok[0]+' a '+ok[ok.length-1]:ok.join(', ');
+function calcFuera(){
+  FUERA=[];FU={};
+  const lista=[...new Set(S.ubic.flatMap(p=>p.u))].sort();
+  const libres=lista.filter(u=>UB[u]&&UB[u].e===2&&!esPulmon(u)),usadas=new Set();
+  for(const L of LAST){
+    if(nz(L.tbd)||L.tbd==='-'||Number(L.fis||0)===0)continue;
+    const ok=pasillosOk(L);if(!ok||ok.includes(pasilloDe(L.ubi))||esPulmon(L.ubi))continue;
+    const enOk=M=>ok.includes(pasilloDe(M.ubi))&&M.ubi!==L.ubi;
+    let dest=LAST.find(M=>enOk(M)&&M.tbd===L.tbd&&M.alm===L.alm),mot='Ya hay del mismo TBD';
+    if(!dest){dest=LAST.find(M=>enOk(M)&&!nz(L.cod)&&M.cod===L.cod&&M.alm===L.alm);mot='Ya hay del mismo código';}
+    let u=dest?dest.ubi:null;
+    if(!u){for(const pp of ok){u=libres.find(x=>pasilloDe(x)===pp&&!usadas.has(x));if(u)break;}u=u||null;if(u){usadas.add(u);mot='Ubicación vacía';}else mot='Sin ubicación vacía en esos pasillos';}
+    const x={L,ok,u,mot};FUERA.push(x);FU[key(L)]=x;
+  }
+  FUERA.sort((a,b)=>a.L.ubi<b.L.ubi?-1:1);
+}
+function render(){resumen();inventario();movimientos();etiquetas();auditoria();sinTbd();}
+
+function resumen(){
+  const lista=S.ubic.flatMap(p=>p.u),total=lista.length||291;
+  let v=0,p=0,s=0,vac=0,nar=0;for(const u of lista){const e=UB[u]?.e??-1;if(e===0||e===2)v++;else if(e===1||e===3)p++;else s++;if(e===2)vac++;if(e===3)nar++;}
+  $('pct').textContent=Math.round(v/total*100)+'%';$('pctTxt').textContent=v+' de '+total+' ubicaciones verificadas';
+  $('nVer').textContent=v;$('nPen').textContent=p;$('nSin').textContent=s;
+  $('nExtra').textContent='Vacías (incluidas en verificadas): '+vac+' · Con requisito en blanco (incluidas en pendientes): '+nar;
+  const pos=u=>parseInt(u.slice(6,8),10)||0;let N=1;for(const P of S.ubic)for(const u of P.u)N=Math.max(N,pos(u));
+  const nums='<b></b>'+Array.from({length:N},(_,i)=>'<span class="num">'+(i+1)+'</span>').join('');
+  const fila=(lbl,us)=>{const col={};for(const u of us)col[pos(u)]=u;let r='<b>'+esc(lbl)+'</b>';
+    for(let i=1;i<=N;i++){const u=col[i];if(!u){r+='<span></span>';continue;}const e=UB[u]?.e??-1;
+      r+='<button class="c s'+(e===2?0:e)+'" data-u="'+esc(u)+'" title="'+esc(u+' · '+EST[e])+'" aria-label="'+esc(u+' '+EST[e])+'"></button>';}return r;};
+  let h='';for(const P of S.ubic){const us=[...new Set(P.u)],a=us.filter(u=>/-A$/.test(u)),b=us.filter(u=>/-B$/.test(u));
+    h+=a.length||b.length?fila(P.p+' A',a)+fila(P.p+' B',b):fila(P.p,us);}
+  $('board').innerHTML='<div class="grid" style="grid-template-columns:48px repeat('+N+',minmax(14px,1fr))">'+nums+h+nums+'</div>';
+  const hoy=new Date();hoy.setHours(12,0,0,0);
+  const viejas=lista.filter(u=>UB[u]?.f&&(hoy-new Date(UB[u].f+'T12:00'))/864e5>7).sort((a,b)=>UB[a].f<UB[b].f?-1:1);
+  const porP={};for(const u of viejas){const p=pasilloDe(u),o=porP[p]||(porP[p]={n:0,f:UB[u].f});o.n++;if(UB[u].f<o.f)o.f=UB[u].f;}
+  const dm=f=>f.slice(8,10)+'-'+f.slice(5,7);
+  const dR=typeof diasRespaldo==='function'?diasRespaldo():null;
+  const bk=dR===0?'':'<p style="margin:0 0 8px">💾 '+(dR===null?'Aún no descargas un respaldo en este computador.':'Último respaldo hace '+dR+' día'+(dR>1?'s':'')+'.')+' <a href="#cargar">Descargar respaldo</a></p>';
+  $('avisos').innerHTML=bk+(!viejas.length?'<p style="margin:0">Todas las ubicaciones revisadas tienen menos de 7 días.</p>':
+    '<details><summary>'+viejas.length+' ubicaciones con más de 7 días sin inventariar</summary><div class="chips">'+
+    Object.keys(porP).sort().map(p=>'<span>'+esc(p)+': '+porP[p].n+' (desde '+dm(porP[p].f)+')</span>').join('')+'</div></details>');
+}
+$('board').addEventListener('click',ev=>{const b=ev.target.closest('.c');if(!b)return;const u=b.dataset.u,o=UB[u];
+  document.querySelectorAll('.c.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+  $('detBox').innerHTML=!o||!o.lines.length?'<p style="margin:0"><b>'+esc(u)+'</b> · <span class="pill s-1">Sin revisar</span></p>':
+    '<p style="margin:0 0 8px"><b>'+esc(u)+'</b> · <span class="pill s'+(o.e===2?0:o.e)+'">'+EST[o.e]+'</span> · último conteo '+esc(o.f.split('-').reverse().join('-'))+'</p><div class="scroll"><table><tr><th>TBD</th><th>Descripción</th><th>Alm.</th><th class="n">AX</th><th class="n">Físico</th><th class="n">Dif.</th><th>P</th><th>C</th><th>E-UBI</th><th>E-PROD</th></tr>'+
+    o.lines.map(l=>'<tr><td>'+esc(l.tbd||'vacía')+'</td><td>'+esc(l.desc)+'</td><td>'+esc(l.alm)+'</td><td class="n">'+fmt(l.ax)+'</td><td class="n">'+fmt(l.fis)+'</td><td class="n">'+fmt(l.dif)+'</td>'+[l.P,l.C,l.EU,l.EP].map(v=>'<td'+(nz(v)?' class="s3"':'')+'>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</table></div>';
+  $('detBox').scrollIntoView({block:'nearest',behavior:'smooth'});});
+
+function inventario(){
+  const fp=$('fPas');if(fp.options.length<2)fp.innerHTML+=S.ubic.map(p=>'<option>'+esc(p.p)+'</option>').join('');
+  const fa=$('fAno');if(fa.options.length<2){const as=[...new Set(S.lines.map(L=>L.f.slice(0,4)))].sort();fa.innerHTML+=as.map(a=>'<option>'+a+'</option>').join('');
+    $('fMes').innerHTML+=MESES.map((m,i)=>'<option value="'+String(i+1).padStart(2,'0')+'">'+m+'</option>').join('');}
+  const fpu=$('fPul'),pv=fpu.value,ps={};for(const L of S.lines){const d=pulg(L.desc);if(d!=null&&!(d in ps))ps[d]=pulgTxt(L.desc);}
+  const ks=Object.keys(ps).map(Number).sort((a,b)=>a-b);
+  if(fpu.options.length-1!==ks.length){fpu.innerHTML='<option value="">Todas las pulgadas</option>'+ks.map(k=>'<option value="'+k+'">'+esc(ps[k])+'</option>').join('');fpu.value=pv;}
+  const PU=fpu.value,O=$('fOrd').value;
+  const P=fp.value,E=$('fEst').value,J=$('fJor').value,A=fa.value,M=$('fMes').value,D=$('fDia').value,T=$('fTxt').value.trim().toUpperCase();
+  if($('fFue').value)$('fVis').value='ult';const hist=$('fVis').value==='hist';
+  $('invNota').textContent=hist?'Todas las líneas registradas, de la más reciente a la más antigua.':'Último registro de cada ubicación. Estado calculado con las reglas acordadas.';
+  const base=hist?S.lines.map(L=>({...L,e:estadoLinea(L),dif:(nz(L.ax)||nz(L.fis))?null:Number(L.fis)-Number(L.ax)})):LAST;
+  const fechaTxt=f=>{const [y,m,d]=f.split('-');return [f,d+'-'+m+'-'+y,d+'/'+m+'/'+y,d+'-'+m,d+'/'+m];};
+  const F=$('fFue').value;
+  const rows=base.filter(L=>(!F||(!hist&&FU[key(L)]))&&(!PU||pulg(L.desc)===Number(PU))&&(!P||pasilloDe(L.ubi)===P)&&(E===''||String(L.e)===E)&&(!J||jornada(L)===J)&&(!A||L.f.slice(0,4)===A)&&(!M||L.f.slice(5,7)===M)&&(!D||L.f===D)&&
+    (!T||[L.tbd,L.cod,L.ubi,...fechaTxt(L.f)].some(x=>(x||'').toUpperCase().includes(T))))
+    .sort((a,b)=>{const u=a.ubi<b.ubi?-1:a.ubi>b.ubi?1:0,pa=pulg(a.desc)??-1,pb=pulg(b.desc)??-1;
+      if(O==='fd')return a.f!==b.f?(a.f<b.f?1:-1):u;if(O==='fa')return a.f!==b.f?(a.f<b.f?-1:1):u;
+      if(O==='ud')return -u||(a.f<b.f?1:-1);if(O==='pa')return pa!==pb?pa-pb:u;if(O==='pd')return pa!==pb?pb-pa:u;return u||(a.f<b.f?1:-1);});
+  $('invN').textContent=rows.length+' líneas';
+  $('invB').innerHTML=rows.map(L=>{const fx=hist?null:FU[key(L)];
+    return '<tr><td style="white-space:nowrap">'+esc(L.f.split('-').reverse().join('-'))+'</td><td>'+esc(jornada(L))+'</td><td style="white-space:nowrap">'+esc(L.ubi)+'</td><td>'+esc(L.tbd)+'</td><td>'+esc(L.cod)+'</td><td>'+esc(L.desc)+'</td><td class="n">'+esc(pulgTxt(L.desc))+'</td><td>'+esc(L.alm)+'</td><td class="n">'+fmt(L.ax)+'</td><td class="n">'+fmt(L.fis)+'</td><td class="n">'+fmt(L.dif)+'</td>'+
+    [L.P,L.C,L.EU,L.EP].map(v=>'<td'+(nz(v)?' class="s3"':'')+'>'+esc(v)+'</td>').join('')+'<td><span class="pill s'+L.e+'">'+EST[L.e]+'</span></td><td>'+(esPulmon(L.ubi)?'Pulmón':fx?'⚠ Fuera → '+esc(fx.u||rango(fx.ok)):'')+'</td></tr>';}).join('');
+}
+const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+['fPas','fEst','fJor','fVis','fFue','fPul'].forEach(i=>$(i).addEventListener('change',inventario));$('fTxt').addEventListener('input',inventario);
+['fAno','fMes','fDia'].forEach(i=>$(i).addEventListener('change',()=>{if($(i).value){$('fVis').value='hist';$('fFue').value='';}inventario();}));
+const ORD={f:['fd','fa'],u:['ubi','ud'],p:['pa','pd']},FLB={fd:'▼',fa:'▲',ubi:'▲',ud:'▼',pa:'▲',pd:'▼'};
+function marcaOrden(){const o=$('fOrd').value;for(const th of $('invH').querySelectorAll('th.srt')){const k=th.dataset.s;th.textContent=th.textContent.replace(/ [▲▼]$/,'')+(ORD[k].includes(o)?' '+FLB[o]:'');}}
+$('invH').addEventListener('click',ev=>{const th=ev.target.closest('th.srt');if(!th)return;const op=ORD[th.dataset.s],o=$('fOrd').value;
+  $('fOrd').value=op[0]===o?op[1]:op[0];marcaOrden();inventario();});
+const nMas=()=>{const n=['fVis','fFue','fPul','fJor','fAno','fMes','fDia'].filter(i=>$(i).value&&$(i).value!=='ult').length;$('fMas').textContent='Más filtros'+(n?' ('+n+')':'');};
+$('fMas').addEventListener('click',()=>{const p=$('fPanel');p.hidden=!p.hidden;$('fMas').setAttribute('aria-expanded',String(!p.hidden));});
+document.querySelectorAll('#fPanel select,#fPanel input').forEach(e=>e.addEventListener('change',nMas));
+$('fLimpiar').addEventListener('click',()=>{['fPas','fEst','fJor','fAno','fMes','fDia','fTxt','fFue','fPul'].forEach(i=>$(i).value='');$('fOrd').value='ubi';$('fVis').value='ult';marcaOrden();nMas();inventario();});
+
+let MOV=[];
+function movimientos(){
+  const g={};for(const L of LAST){if(nz(L.tbd)||L.tbd==='-'||L.dif==null||L.dif===0)continue;(g[L.tbd]||(g[L.tbd]=[])).push(L);}
+  MOV=[];const real=[],entre=[],fuera=[];
+  for(const [tbd,ls] of Object.entries(g)){
+    const porAlm={};for(const L of ls)(porAlm[L.alm]||(porAlm[L.alm]=[])).push(L);
+    const resto=[];
+    for(const [alm,xs] of Object.entries(porAlm)){
+      const sob=xs.filter(L=>L.dif<0).map(L=>({L,q:-L.dif})),fal=xs.filter(L=>L.dif>0).map(L=>({L,q:L.dif}));
+      const ok=pasillosOk(xs[0])||[];fal.sort((a,b)=>(ok.includes(pasilloDe(b.L.ubi))?1:0)-(ok.includes(pasilloDe(a.L.ubi))?1:0));
+      for(const s of sob)for(const f of fal){if(!s.q||!f.q)continue;const q=Math.min(s.q,f.q);s.q-=q;f.q-=q;
+        MOV.push({cod:s.L.cod,desc:s.L.desc,conf:s.L.conf,tam:s.L.tam,ori:s.L.ori,alm,de:s.L.ubi,a:f.L.ubi,q});}
+      for(const x of [...sob,...fal])if(x.q)resto.push({tbd,alm,ubi:x.L.ubi,q:x.L.dif<0?-x.q:x.q});
+    }
+    const s=resto.filter(r=>r.q<0),f=resto.filter(r=>r.q>0);
+    for(const a of s)for(const b of f)if(a.alm!==b.alm)entre.push({tbd,de:a.alm+' '+a.ubi,a:b.alm+' '+b.ubi,q:Math.min(-a.q,b.q)});
+    real.push(...resto);
+  }
+  $('movN').textContent=MOV.length+' movimientos sugeridos';
+  $('movB').innerHTML=MOV.map(m=>'<tr><td>'+esc(m.cod)+'</td><td>'+esc(m.desc)+'</td><td>'+esc(m.conf)+'</td><td>'+esc(m.tam)+'</td><td>'+esc(m.ori)+'</td><td>PI→PI</td><td>'+esc(m.alm+'→'+m.alm)+'</td><td>'+esc(m.de)+'</td><td>'+esc(m.a)+'</td><td class="n">'+fmt(m.q)+'</td></tr>').join('')||'<tr><td colspan="10">Sin movimientos dentro del mismo almacén.</td></tr>';
+  $('movR').innerHTML=real.map(r=>'<tr><td>'+esc(r.tbd)+'</td><td>'+esc(r.alm)+'</td><td>'+esc(r.ubi)+'</td><td class="n">'+fmt(r.q)+'</td></tr>').join('')||'<tr><td colspan="4">Nada.</td></tr>';
+  $('movA').innerHTML=entre.map(r=>'<tr><td>'+esc(r.tbd)+'</td><td>'+esc(r.de)+'</td><td>'+esc(r.a)+'</td><td class="n">'+fmt(r.q)+'</td></tr>').join('')||'<tr><td colspan="4">Nada.</td></tr>';
+  $('fueN').textContent=FUERA.length+' líneas fuera de su pasillo';
+  $('movP').innerHTML=FUERA.map(x=>'<tr><td>'+esc(x.L.ubi)+'</td><td>'+esc(x.L.tbd)+'</td><td>'+esc(x.L.desc)+'</td><td>'+esc(x.L.alm)+'</td><td class="n">'+fmt(x.L.fis)+'</td><td>'+esc(rango(x.ok))+'</td><td><b>'+esc(x.u||'–')+'</b></td><td>'+esc(x.mot)+'</td></tr>').join('')||'<tr><td colspan="8">Nada.</td></tr>';
+}
+
+function etiquetas(){
+  const t={};for(const L of LAST){if(Number(L.EP)!==1||nz(L.tbd)||L.tbd==='-')continue;const o=t[L.tbd]||(t[L.tbd]={desc:L.desc,u:[]});o.u.push(L.ubi);}
+  const ks=Object.keys(t).sort();$('tbdList').value=ks.join(', ');$('tbdN').textContent=ks.length+' TBD · '+ks.reduce((a,k)=>a+t[k].u.length,0)+' etiquetas';
+  $('tbdB').innerHTML=ks.map(k=>'<tr><td>'+esc(k)+'</td><td>'+esc(t[k].desc)+'</td><td class="n">'+t[k].u.length+'</td><td>'+esc(t[k].u.join(', '))+'</td></tr>').join('');
+  const cart=[...new Set(LAST.filter(L=>Number(L.C)===1||Number(L.EU)===1).map(L=>L.ubi))].sort(),ped=[...new Set(LAST.filter(L=>Number(L.P)===1).map(L=>L.ubi))].sort();
+  $('cartN').textContent=cart.length+' ubicaciones: '+(cart.join(', ')||'ninguna');$('pedN').textContent=ped.length+' ubicaciones: '+(ped.join(', ')||'ninguna');
+}
+$('tbdCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('tbdList').value);$('tbdN').textContent='Copiado.';}catch(e){$('tbdList').select();}});
+
+let AUD=[];
+function precio(L){return !nz(L.pml)?Number(L.pml):(S.precios[L.cod]??null);}
+function auditoria(){
+  AUD=LAST.filter(L=>L.dif!=null&&L.dif!==0).map(L=>{const p=precio(L);return{...L,p,v:p==null?null:p*L.dif,d:pulg(L.desc)};}).sort((a,b)=>a.ubi<b.ubi?-1:1);
+  const tot=AUD.reduce((a,x)=>a+(x.v||0),0);$('audN').textContent=AUD.length;$('audT').textContent=peso(tot);$('audS').textContent=AUD.filter(x=>x.p==null).length;
+  $('audB').innerHTML=AUD.map(x=>'<tr><td>'+esc(x.ubi)+'</td><td>'+esc(x.tbd)+'</td><td>'+esc(x.cod)+'</td><td>'+esc(x.desc)+'</td><td>'+esc(x.conf)+'</td><td>'+esc(x.tam)+'</td><td>'+esc(x.ori)+'</td><td>'+esc(x.alm)+'</td><td class="n">'+fmt(x.ax)+'</td><td class="n">'+fmt(x.fis)+'</td><td class="n">'+fmt(x.dif)+'</td><td class="n">'+peso(x.p)+'</td><td class="n">'+peso(x.v)+'</td></tr>').join('');
+  const by=(k)=>{const o={};for(const x of AUD){const key=k(x);const r=o[key]||(o[key]={ml:0,v:0});r.ml+=x.dif;r.v+=x.v||0;}return Object.entries(o);};
+  $('audD').innerHTML='<tr><th>Diámetro</th><th class="n">ML</th><th class="n">$</th></tr>'+by(x=>x.d==null?'?':x.d+'"').sort((a,b)=>parseFloat(a[0])-parseFloat(b[0])).map(([k,r])=>'<tr><td>'+esc(k)+'</td><td class="n">'+fmt(r.ml)+'</td><td class="n">'+peso(r.v)+'</td></tr>').join('')+'<tr><th>Total</th><th class="n">'+fmt(AUD.reduce((a,x)=>a+x.dif,0))+'</th><th class="n">'+peso(tot)+'</th></tr>';
+  $('audC').innerHTML='<tr><th>Código</th><th class="n">ML</th><th class="n">$</th></tr>'+by(x=>x.cod).sort((a,b)=>a[1].v-b[1].v).map(([k,r])=>'<tr><td>'+esc(k)+'</td><td class="n">'+fmt(r.ml)+'</td><td class="n">'+peso(r.v)+'</td></tr>').join('');
+}
+
+let SIN=[];
+function sinTbd(){
+  const rows=S.lines.filter(L=>L.tbd==='-').map(L=>{const later=S.lines.find(M=>M.ubi===L.ubi&&M.cod===L.cod&&M.f>L.f&&!nz(M.tbd)&&M.tbd!=='-');return{L,later};});
+  SIN=rows.filter(r=>!r.later).map(r=>r.L);$('sinN').textContent=SIN.length+' pendientes de TBD';$('sinX').disabled=!SIN.length;
+  $('sinB').innerHTML=rows.map(({L,later})=>'<tr><td>'+esc(L.f)+'</td><td>'+esc(L.ubi)+'</td><td>'+esc(L.cod)+'</td><td>'+esc(L.desc)+'</td><td class="n">'+fmt(L.fis)+'</td><td>'+(later?'TBD asignado: '+esc(later.tbd):'Pendiente de TBD')+'</td></tr>').join('')||'<tr><td colspan="6">No hay materiales sin TBD.</td></tr>';
+}
+
+/* ---------- Excel ---------- */
+let xlsxP=null;
+function xlsx(){return xlsxP||(xlsxP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=ko;document.head.appendChild(s);}));}
+async function bajar(nombre,hojas){
+  const X=await xlsx(),wb=X.utils.book_new();for(const [n,rows] of hojas)X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(rows),n);
+  const buf=X.write(wb,{type:'array',bookType:'xlsx'});const dl=await claude.use('downloads');
+  if(!dl){alertar('Las descargas no están disponibles en esta vista.');return;}
+  try{await dl.save({filename:nombre,data:new Uint8Array(buf)});}catch(e){if(e&&e.code!=='declined')alertar('No se pudo descargar: '+(e.code||e));}
+}
+function alertar(t){$('estadoCarga').textContent=t;}
+const hoyTxt=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+$('movX').addEventListener('click',()=>bajar('Movimientos sugeridos '+hoyTxt()+'.xlsx',[['Movimientos',[['Código de artículo','Describir artículos','Desde la configuración','Tamaño','Colores','Desde número de lote','Hasta número de lote','Desde el almacén','Hasta almacén','De ubicación','A ubicación','Cantidad'],...MOV.map(m=>[m.cod,m.desc,m.conf,m.tam,m.ori,'PI','PI',m.alm,m.alm,m.de,m.a,m.q])]]]));
+$('audX').addEventListener('click',()=>{
+  const H=['Ubicación','TBD','Código','Descripción','Configuración','Tamaño','Color','Almacén','Stock AX','Contado','Diferencia (ML)','Precio ML','Diferencia ($)'];
+  const det=[H,...AUD.map(x=>[x.ubi,x.tbd,x.cod,x.desc,x.conf,x.tam,x.ori,x.alm,x.ax,x.fis,x.dif,x.p,x.v])];
+  const sum=(k)=>{const o={};for(const x of AUD){const key=k(x);const r=o[key]||(o[key]=[0,0]);r[0]+=x.dif;r[1]+=x.v||0;}return Object.entries(o).map(([a,[b,c]])=>[a,b,c]);};
+  bajar('Informe auditoría '+hoyTxt()+'.xlsx',[['Detalle',det],['Por código',[['Código','ML','$'],...sum(x=>x.cod)]],['Por diámetro',[['Diámetro','ML','$'],...sum(x=>x.d==null?'?':x.d+'"')]]]);
+});
+
+$('fueX').addEventListener('click',()=>{
+  const H=['Fecha conteo','Ubicación actual','TBD','Código artículo','Descripción','Configuración','Tamaño','Color','Almacén','Cantidad física (ML)','Pasillo correcto','Ubicación sugerida','Motivo'];
+  const det=[H,...FUERA.map(x=>[x.L.f.split('-').reverse().join('-'),x.L.ubi,x.L.tbd,x.L.cod||'',x.L.desc||'',x.L.conf||'',x.L.tam||'',x.L.ori||'',x.L.alm||'',x.L.fis??'',rango(x.ok),x.u||'',x.mot])];
+  const dia=[['Código de artículo','Describir artículos','Desde la configuración','Tamaño','Colores','Desde número de lote','Hasta número de lote','Desde el almacén','Hasta almacén','De ubicación','A ubicación','Cantidad'],
+    ...FUERA.filter(x=>x.u).map(x=>[x.L.cod||'',x.L.desc||'',x.L.conf||'',x.L.tam||'',x.L.ori||'','PI','PI',x.L.alm||'',x.L.alm||'',x.L.ubi,x.u,x.L.fis??''])];
+  bajar('Reubicación material '+hoyTxt()+'.xlsx',[['Reubicación',det],['Para diario',dia]]);
+});
+$('sinX').addEventListener('click',()=>{
+  const seen=new Set(),rows=[];
+  for(const L of SIN){const r=[L.cod||'',L.desc||'',L.conf||'',L.tam||'',L.ori||''];const k=r.join('|');if(!seen.has(k)){seen.add(k);rows.push(r);}}
+  rows.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+  bajar('Materiales sin TBD '+hoyTxt()+'.xlsx',[['Sin TBD',[['Código artículo','Descripción','Configuración','Tamaño','Color'],...rows]]]);
+});
+/* ---------- respaldo ---------- */
+const CAMPOS=['jm','hora','tbd','cod','desc','conf','tam','ori','alm','ubi','ax','fis','P','C','EU','EP','seg','obs','pml'];
+const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+function diasRespaldo(){const f=lsGet('ultimoRespaldo');return f?Math.floor((new Date(hoyTxt()+'T12:00')-new Date(f+'T12:00'))/864e5):null;}
+function avisoRespaldo(){const d=diasRespaldo();const t=d===null?'Aún no descargas ningún respaldo en este computador.':d===0?'Respaldo de hoy descargado.':'Último respaldo hace '+d+' día'+(d>1?'s':'')+'.';
+  $('bkNota').textContent=t+' Descarga uno al final de cada día.';return d;}
+$('bkX').addEventListener('click',async()=>{
+  const bb=[['Fecha',...CAMPOS],...S.lines.slice().sort((a,b)=>a.f<b.f?-1:1).map(L=>[L.f,...CAMPOS.map(k=>L[k]??'')])];
+  const ub=[['Pasillo','Ubicación'],...S.ubic.flatMap(P=>P.u.map(u=>[P.p,u]))];
+  const pr=[['Código','Precio ML'],...Object.entries(S.precios)];
+  const cf=[['Clave','Valor'],...Object.entries(S.cfg)];
+  const fd=f=>f?f.split('-').reverse().join('-'):'';
+  const lista=S.ubic.flatMap(P=>P.u);let v=0,pe=0,sr=0,va=0,na=0;for(const u of lista){const e=UB[u]?.e??-1;if(e===0||e===2)v++;else if(e===1||e===3)pe++;else sr++;if(e===2)va++;if(e===3)na++;}
+  const res=[['Respaldo Patio Tubexa',fd(hoyTxt())],[],['Ubicaciones totales',lista.length],['Verificadas',v],['  de ellas vacías',va],['Pendientes',pe],['  de ellas con requisito en blanco',na],['Sin revisar',sr],['% verificado',lista.length?Math.round(v/lista.length*100)+'%':''],[],
+    ['Hojas de informes','Movimientos, Reubicación, Auditoría, Sin TBD, Etiquetas'],['Hojas de datos (no modificar)','BBDD, Ubicaciones, Precios, Config: se usan para cargar el respaldo']];
+  const mov=[['Código','Descripción','Configuración','Tamaño','Color','Almacén','Desde','Hasta','Cantidad (ML)'],...MOV.map(m=>[m.cod,m.desc,m.conf,m.tam,m.ori,m.alm,m.de,m.a,m.q])];
+  const reu=[['Fecha conteo','Ubicación actual','TBD','Código','Descripción','Configuración','Tamaño','Color','Almacén','Cantidad física (ML)','Pasillo correcto','Ubicación sugerida','Motivo'],...FUERA.map(x=>[fd(x.L.f),x.L.ubi,x.L.tbd,x.L.cod||'',x.L.desc||'',x.L.conf||'',x.L.tam||'',x.L.ori||'',x.L.alm||'',x.L.fis??'',rango(x.ok),x.u||'',x.mot])];
+  const aud=[['Ubicación','TBD','Código','Descripción','Configuración','Tamaño','Color','Almacén','Stock AX','Contado','Diferencia (ML)','Precio ML','Diferencia ($)'],...AUD.map(x=>[x.ubi,x.tbd,x.cod,x.desc,x.conf,x.tam,x.ori,x.alm,x.ax,x.fis,x.dif,x.p,x.v])];
+  const seen=new Set(),sin=[['Código','Descripción','Configuración','Tamaño','Color']];for(const L of SIN){const r=[L.cod||'',L.desc||'',L.conf||'',L.tam||'',L.ori||''];const k=r.join('|');if(!seen.has(k)){seen.add(k);sin.push(r);}}
+  const et=[['TBD sin etiqueta de producto (para AX)',$('tbdList').value],[],['Ubicaciones sin cartel / etiqueta de ubicación',$('cartN').textContent],['Ubicaciones sin pedestal',$('pedN').textContent]];
+  await bajar('Respaldo Patio Tubexa '+hoyTxt()+'.xlsx',[['Resumen',res],['Movimientos',mov],['Reubicación',reu],['Auditoría',aud],['Sin TBD',sin],['Etiquetas',et],['BBDD',bb],['Ubicaciones',ub],['Precios',pr],['Config',cf]]);
+  lsSet('ultimoRespaldo',hoyTxt());avisoRespaldo();resumen();});
+$('bkF').addEventListener('change',async ev=>{
+  const f=ev.target.files[0];if(!f)return;const m=$('bkM');m.textContent='Leyendo respaldo…';
+  try{const X=await xlsx(),wb=X.read(await f.arrayBuffer());const hoja=n=>wb.Sheets[n]?X.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true}):null;
+    const bb=hoja('BBDD'),ub=hoja('Ubicaciones');if(!bb||!ub||String(bb[0][0]).trim()!=='Fecha'){m.textContent='Este archivo no es un respaldo de la app.';return;}
+    const H=bb[0].map(String),num=new Set(['ax','fis','P','C','EU','EP','seg','pml']),por={};
+    for(const r of bb.slice(1)){const fe=String(r[0]).trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(fe))continue;const L={};
+      H.forEach((h,i)=>{if(i===0||r[i]===''||r[i]==null)return;L[h]=num.has(h)?Number(r[i]):String(r[i]);});(por[fe]||(por[fe]=[])).push(L);}
+    const n=Object.values(por).reduce((a,x)=>a+x.length,0);
+    if(!confirm('El respaldo tiene '+n+' líneas. ¿Reemplazar los datos de este computador por los del respaldo?')){m.textContent='Cancelado.';return;}
+    const pas={};for(const r of ub.slice(1)){if(!r[0]||!r[1])continue;(pas[r[0]]||(pas[r[0]]=[])).push(String(r[1]));}
+    const pr={};for(const r of (hoja('Precios')||[]).slice(1))if(r[0]!=='')pr[String(r[0])]=Number(r[1]);
+    const cf={...S.cfg};for(const r of (hoja('Config')||[]).slice(1))if(r[0]!=='')cf[r[0]]=isNaN(Number(r[1]))?r[1]:Number(r[1]);
+    for(const [fe,ls] of Object.entries(por))await S.db.doc('bbdd/'+fe).set({lines:ls});
+    const pasillos=Object.entries(pas).map(([p,u])=>({p,u}));
+    await S.db.doc('ubicaciones/lista').set({pasillos});await S.db.doc('precios/diarios').set({map:pr});await S.db.doc('config/main').set(cf);
+    S.lines=Object.entries(por).flatMap(([fe,ls])=>ls.map(L=>({...L,f:fe})));S.ubic=pasillos;S.precios=pr;S.cfg=cf;
+    $('cfgU').value=cf.umbral;$('cfgL').value=cf.log;$('fPas').innerHTML='<option value="">Todos los pasillos</option>';$('fAno').innerHTML='<option value="">Todos los años</option>';$('fMes').innerHTML='<option value="">Todos los meses</option>';
+    m.textContent='Respaldo cargado: '+n+' líneas.';alertar(n+' líneas cargadas desde respaldo');recalcular();
+  }catch(e){m.textContent='No pude leer el respaldo: '+(e.message||e);}
+  ev.target.value='';});
+const key=L=>[L.f,L.ubi,L.tbd||'',L.alm||'',L.cod||''].join('|');
+$('file').addEventListener('change',async ev=>{
+  const f=ev.target.files[0];if(!f)return;const pv=$('prev');pv.hidden=false;pv.textContent='Leyendo '+f.name+'…';
+  try{
+    const X=await xlsx(),wb=X.read(await f.arrayBuffer(),{cellDates:true});const ws=wb.Sheets['BBDD'];
+    if(!ws){pv.textContent='El libro no tiene una hoja llamada BBDD.';return;}
+    const a=X.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});const hi=a.findIndex(r=>r.map(String).map(s=>s.trim()).includes('Ubicación')&&r.map(String).map(s=>s.trim()).includes('Stock AX'));
+    if(hi<0){pv.textContent='No encontré la fila de títulos (ID, Ubicación, Stock AX…).';return;}
+    const H=a[hi].map(s=>String(s).trim()),c=n=>H.indexOf(n),need=['Fecha','Ubicación','Stock AX','Stock Físico','Pedestal','Cartel'];
+    const falta=need.filter(n=>c(n)<0);if(falta.length){pv.textContent='Faltan columnas: '+falta.join(', ');return;}
+    const val=(r,n)=>{const i=c(n);return i<0?'':r[i];};const num=v=>v===''||v==null?undefined:Number(v);
+    const fd=v=>{if(v instanceof Date)return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');const m=/(\d+)[\/-](\d+)[\/-](\d{4})/.exec(String(v));return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';};
+    const hora=v=>v instanceof Date?String(v.getHours()).padStart(2,'0')+':'+String(v.getMinutes()).padStart(2,'0'):(typeof v==='number'?String(Math.floor(v*24)).padStart(2,'0')+':'+String(Math.round(v*1440)%60).padStart(2,'0'):String(v||''));
+    const nuevas=[],dif=[];let rep=0;const have=new Set(S.lines.map(key));
+    for(const r of a.slice(hi+1)){const f=fd(val(r,'Fecha')),u=String(val(r,'Ubicación')).trim();if(!f||!u)continue;
+      const L={f,ubi:u,jm:String(val(r,'Jornada manual')||val(r,'Jornada')||'').trim(),hora:hora(val(r,'Hora'))||undefined,tbd:String(val(r,'Código barras')).trim()||undefined,cod:String(val(r,'Código')).trim()||undefined,desc:String(val(r,'Descripción')).trim()||undefined,conf:String(val(r,'Config.')).trim()||undefined,tam:String(val(r,'Tamaño')).trim()||undefined,ori:String(val(r,'Origen')).trim()||undefined,alm:String(val(r,'Almacén')).trim()||undefined,
+        ax:num(val(r,'Stock AX')),fis:num(val(r,'Stock Físico')),P:num(val(r,'Pedestal')),C:num(val(r,'Cartel')),EU:num(val(r,'E-Ubicación')),EP:num(c('E-material')>=0?val(r,'E-material'):val(r,'E-producto')),seg:num(val(r,'Segundos')),obs:String(val(r,'Observación')||'').trim()||undefined,pml:num(val(r,'Precio ML manual'))};
+      for(const k in L)if(L[k]===undefined||L[k]==='')delete L[k];
+      const pe=num(val(r,'Ponderación'));const mio=estadoLinea(L);if(pe!==undefined&&pe!==mio&&!(pe===1&&mio===3))dif.push({L,pe,mio});
+      if(have.has(key(L)))rep++;else{nuevas.push(L);have.add(key(L));}}
+    S.pending=nuevas;$('addBtn').disabled=!nuevas.length;
+    pv.innerHTML='<p><b>'+nuevas.length+'</b> líneas nuevas · '+rep+' ya estaban en la app.</p>'+(dif.length?'<p><b>'+dif.length+'</b> líneas donde la ponderación del Excel no coincide con la regla:</p><div class="scroll"><table><tr><th>Fecha</th><th>Ubicación</th><th>TBD</th><th class="n">Excel</th><th class="n">App</th></tr>'+dif.slice(0,50).map(d=>'<tr><td>'+esc(d.L.f)+'</td><td>'+esc(d.L.ubi)+'</td><td>'+esc(d.L.tbd)+'</td><td class="n">'+esc(d.pe)+'</td><td class="n">'+esc(d.mio)+'</td></tr>').join('')+'</table></div>':'<p>Los cálculos del Excel coinciden con las reglas.</p>');
+  }catch(e){pv.textContent='No pude leer el archivo: '+(e.message||e);}
+});
+$('addBtn').addEventListener('click',async()=>{
+  if(!S.pending?.length)return;$('addBtn').disabled=true;const por={};for(const L of S.pending)(por[L.f]||(por[L.f]=[])).push(L);
+  try{for(const [f,ls] of Object.entries(por)){const ref=S.db.doc('bbdd/'+f),snap=await ref.get();const prev=snap.exists?(snap.data().lines||[]):[];
+      await ref.set({lines:[...prev,...ls.map(({f,...r})=>r)]});}
+    S.lines.push(...S.pending);$('prev').innerHTML='<p>Se agregaron <b>'+S.pending.length+'</b> líneas.</p>';S.pending=null;recalcular();
+  }catch(e){$('prev').textContent='No se pudo guardar: '+(e.code||e.message||e);}
+});
+$('cfgS').addEventListener('click',async()=>{S.cfg={umbral:Number($('cfgU').value)||12,log:Number($('cfgL').value)||S.cfg.log};
+  try{await S.db.doc('config/main').set(S.cfg);$('cfgM').textContent='Guardado.';recalcular();}catch(e){$('cfgM').textContent='No se pudo guardar: '+(e.code||e);}});
+
+/* ---------- navegación y carga ---------- */
+const vistas=['resumen','inventario','movimientos','etiquetas','auditoria','sin-tbd','cargar','proximos'];
+function ruta(){const v=vistas.includes(location.hash.slice(1))?location.hash.slice(1):'resumen';
+  for(const s of vistas)$(s).hidden=s!==v;for(const a of $('nav').children)a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v);}
+addEventListener('hashchange',ruta);ruta();
+
+(async()=>{
+  const t=setTimeout(()=>alertar('Los datos tardan en llegar; revisa tu conexión.'),10000);
+  const db=await claude.use('db');S.db=db;
+  if(!db){clearTimeout(t);alertar('Sin acceso a los datos guardados en esta vista.');return;}
+  try{
+    const [b,u,p,c]=await Promise.all([db.collection('bbdd').get(),db.doc('ubicaciones/lista').get(),db.doc('precios/diarios').get(),db.doc('config/main').get()]);
+    clearTimeout(t);
+    S.lines=b.docs.flatMap(d=>(d.data().lines||[]).map(L=>({...L,f:d.id})));
+    S.ubic=u.exists?(u.data().pasillos||[]):UBIC_DEF;if(!u.exists&&claude.local)db.doc('ubicaciones/lista').set({pasillos:UBIC_DEF});S.precios=p.exists?(p.data().map||{}):{};if(c.exists)S.cfg={...S.cfg,...c.data()};
+    $('cfgU').value=S.cfg.umbral;$('cfgL').value=S.cfg.log;
+    const fs=b.docs.map(d=>d.id).sort();alertar(S.lines.length+' líneas · último inventario '+(fs.at(-1)||'–'));
+    avisoRespaldo();recalcular();
+  }catch(e){clearTimeout(t);alertar('No se pudieron cargar los datos: '+(e.code||e.message||e));}
+})();
+}
+</script>
+</body>
+</html>
