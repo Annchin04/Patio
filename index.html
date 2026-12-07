@@ -185,7 +185,8 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div class="mgrid">
 <label>Diámetro (pulg. o mm)<input id="q_dia" placeholder='8, 1.1/2", 219,1 mm' list="dl_dia"></label>
 <label>Tipo de cañería<input id="q_tipo" placeholder="A53, A106, ISO 65, ERW, seamless…" list="dl_tipo"></label>
-<label>Configuración / punta<input id="q_conf" placeholder="negro, galvanizado, sin laca, PB, PL, HB, HN…" list="dl_conf"></label>
+<label>Negro / galvanizado / sin laca<input id="q_conf" placeholder="negro, galvanizado, sin laca, epóxico" list="dl_conf"></label>
+<label>Tipo de punta<input id="q_pun" placeholder="PB, PL, HB, HN, ranurado…" list="dl_pun"></label>
 <label>Familia<input id="q_fam" placeholder="cañería, tubería, plancha, flange, codo…" list="dl_fam"></label>
 <label>Prefijo<input id="q_pre" placeholder="03P, 09C, 02C…" list="dl_pre"></label>
 <label>Espesor (SCH, STD o mm)<input id="q_esp" placeholder="SCH40, STD, 6,35 mm…"></label>
@@ -197,12 +198,14 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div class="row" style="margin-top:10px"><button class="btn" id="qLimpiar">Limpiar</button><button class="btn pri" id="qX">Descargar resultados (Excel)</button><span class="note" id="qN"></span></div>
 </div>
 <p class="note" id="qModo"></p>
-<div class="scroll" style="max-height:65vh"><table><thead><tr><th>TBD</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th class="n">Pulg.</th><th class="n">mm</th><th>Espesor</th><th>Norma</th><th>Proceso</th><th>Acabado</th><th>Extremos</th><th>Coincide</th></tr></thead><tbody id="qB"></tbody></table></div>
+<p class="note" style="margin-top:-6px">* = dato completado o calculado con la tabla "Medidas y pesos de cañerías" de Tubexa. Peso barra = kg/m × largo.</p>
+<div class="scroll" style="max-height:65vh"><table><thead><tr><th>TBD</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th class="n">Pulg.</th><th class="n">mm</th><th>Espesor</th><th>SCH</th><th class="n">kg/m</th><th class="n">Peso barra (kg)</th><th>Norma</th><th>Proceso</th><th>Acabado</th><th>Extremos</th><th>Coincide</th></tr></thead><tbody id="qB"></tbody></table></div>
 <div class="box" style="margin-top:14px"><h3 style="font-size:18px">Cargar o actualizar el maestro</h3>
 <p class="note">Sube el archivo "Maestro unificado" (hoja MAESTRO). Se guarda en este computador; no va en el respaldo diario.</p>
 <div class="row"><input type="file" id="maeF" accept=".xlsx"><span class="note" id="maeM"></span></div></div>
 <datalist id="dl_tipo"><option>A53</option><option>A106</option><option>API 5L</option><option>ISO 65</option><option>A139</option><option>ERW</option><option>Seamless</option><option>LSAW</option><option>HSAW</option></datalist>
-<datalist id="dl_conf"><option>Negro</option><option>Galvanizado</option><option>Sin laca</option><option>Epóxico</option><option>Punta biselada (PB)</option><option>Punta lisa (PL)</option><option>Hilo BSP (HB)</option><option>Hilo NPT (HN)</option><option>Ranurado</option></datalist>
+<datalist id="dl_conf"><option>Negro</option><option>Galvanizado</option><option>Sin laca</option><option>Epóxico</option></datalist>
+<datalist id="dl_pun"><option>PB (biselada)</option><option>PL (lisa)</option><option>HB (hilo BSP)</option><option>HN (hilo NPT)</option><option>Ranurado</option></datalist>
 <datalist id="dl_fam"><option>Cañería</option><option>Tubería</option><option>Plancha</option><option>Flange</option><option>Codo</option><option>Te</option><option>Reducción</option><option>Copla</option><option>Niple</option><option>Válvula</option><option>Spool</option></datalist>
 <datalist id="dl_dia"></datalist><datalist id="dl_pre"></datalist>
 </section>
@@ -558,7 +561,21 @@ function prepMae(r){const o={};MCOL.forEach((k,i)=>o[k]=r[i]??'');
   o.dIn=pulgNum(o.pulg);if(o.dIn==null){const m=String(o.desc).match(/D=\s*([\d.\/]+)"/);if(m)o.dIn=pulgNum(m[1]);}
   o.dMm=numCL(o.mm);const e=String(o.esp);o.eMm=/\d/.test(e.replace(/SCH\s*\d+/i,''))?numCL(e.replace(/SCH\s*\d+/i,'')):null;
   o.lar=/MT/i.test(o.tam)?numCL(o.tam):null;o.fam=sinAc(String(o.desc).split(/[\s.]/)[0]);
-  o.c=cmp([o.desc,o.norma,o.proc,o.esp].join(' '));o.cc=cmp([o.conf,o.acab,o.ext,o.desc].join(' '));return o;}
+  o.c=cmp([o.desc,o.norma,o.proc,o.esp].join(' '));
+  const cf=String(o.conf).toUpperCase(),ac=cf.split('-')[0],pu=cf.split('-')[1]||'',L={N:'NEGRO',G:'GALVANIZADO',E:'EPOXICO'};
+  o.ca=cmp([o.acab,...ac.split('/').map(x=>L[x]||'')].join(' '));o.cp=cmp([o.ext,pu.replace('/',' '),/\bPB\b|BISEL/.test(cf+' '+o.desc)?'BISELADO':''].join(' '));
+  tablaCan(o);return o;}
+/* tabla Tubexa "Medidas y pesos de cañerías": [nominal, OD mm, [[schedules], espesor mm, kg/m]] */
+const TCAN=[["1/2",21.3,[[["10","10S"],2.11,1.0],[["STD","40","40S"],2.77,1.27],[["XS","80","80S"],3.73,1.62]]],["3/4",26.7,[[["10","10S"],2.11,1.28],[["STD","40","40S"],2.87,1.68],[["XS","80","80S"],3.91,2.19]]],["1",33.4,[[["10","10S"],2.77,2.09],[["STD","40","40S"],3.38,2.5],[["XS","80","80S"],4.55,3.23]]],["1.1/4",42.2,[[["10","10S"],2.77,2.69],[["STD","40","40S"],3.56,3.38],[["XS","80","80S"],4.85,4.46]]],["1.1/2",48.3,[[["10","10S"],2.77,3.1],[["STD","40","40S"],3.68,4.05],[["XS","80","80S"],5.08,5.4]]],["2",60.3,[[["10","10S"],2.77,3.93],[["STD","40","40S"],3.91,5.44],[["XS","80","80S"],5.54,7.47]]],["2.1/2",73.0,[[["10","10S"],3.05,5.26],[["STD","40","40S"],5.16,8.62],[["XS","80","80S"],7.01,11.4]]],["3",88.9,[[["10","10S"],3.05,6.45],[["STD","40","40S"],5.49,11.27],[["XS","80","80S"],7.62,15.25]]],["3.1/2",101.6,[[["10","10S"],3.05,7.4],[["STD","40","40S"],5.74,13.56],[["XS","80","80S"],8.08,18.6]]],["4",114.3,[[["10","10S"],3.05,8.35],[["STD","40","40S"],6.02,16.06],[["XS","80","80S"],8.56,22.29]]],["5",141.3,[[["10","10S"],3.4,11.56],[["STD","40","40S"],6.55,21.76],[["XS","80","80S"],9.53,30.93]]],["6",168.3,[[["10","10S"],3.4,13.82],[["STD","40","40S"],7.11,28.23],[["XS","80","80S"],10.97,42.52]]],["8",219.1,[[["10","10S"],3.76,19.94],[["20"],6.35,33.28],[["30"],7.04,36.76],[["STD","40","40S"],8.18,42.49],[["60"],10.31,53.04],[["XS","80","80S"],12.7,64.58]]],["10",273.1,[[["10S"],4.19,27.83],[["20"],6.35,41.73],[["30"],7.8,50.96],[["STD","40","40S"],9.27,60.24],[["XS","60","80S"],12.7,81.47],[["80"],15.09,95.89]]],["12",323.9,[[["10S"],4.57,36.02],[["20"],6.35,49.68],[["30"],8.38,65.14],[["STD","40S"],9.53,73.76],[["40"],10.31,79.65],[["XS","80S"],12.7,97.36],[["60"],14.27,108.87],[["80"],17.48,131.9]]],["14",355.6,[[["10S"],4.78,41.27],[["10"],6.35,54.63],[["20"],7.92,67.88],[["STD","30","40S"],9.53,81.21],[["40"],11.13,94.41],[["XS","80S"],12.7,107.29],[["60"],15.09,126.58],[["80"],19.05,157.95]]],["16",406.4,[[["10S"],4.78,47.25],[["10"],6.35,62.58],[["20"],7.92,77.79],[["STD","30","40S"],9.53,93.13],[["XS","40","80S"],12.7,123.18],[["60"],16.66,159.99],[["80"],21.44,203.31]]],["18",457.2,[[["10S"],4.78,53.22],[["10"],6.35,70.53],[["20"],7.92,87.72],[["STD","40S"],9.53,105.06],[["30"],11.13,122.26],[["XS","80S"],12.7,139.08],[["40"],14.27,155.78],[["60"],19.05,205.63],[["80"],23.83,254.37]]],["20",508.0,[[["10S"],5.54,68.55],[["10"],6.35,78.48],[["STD","20","40S"],9.53,116.98],[["XS","30","80S"],12.7,154.97],[["40"],15.09,183.22],[["60"],20.62,247.65],[["80"],26.19,310.85]]],["22",559.0,[[["10S"],5.54,78.78],[["10"],6.35,87.87],[["STD","20","40S"],9.53,131.12],[["XS","30","80S"],12.7,173.73],[["60"],22.23,298.79],[["80"],28.58,379.59]]],["24",609.6,[[["10","10S"],6.35,94.37],[["STD","20","40S"],9.53,140.82],[["XS","80S"],12.7,186.76],[["30"],14.27,209.37],[["40"],17.48,254.92],[["60"],24.61,354.72],[["80"],30.96,441.39]]],["26",660.4,[[["10"],7.92,127.36],[["STD","40S"],9.53,152.87],[["XS","80S"],12.7,202.72]]],["28",711.2,[[["10"],7.92,137.32],[["STD","40S"],9.53,164.85],[["20","80S"],12.7,218.64],[["30"],15.88,271.21]]],["30",762.0,[[["10"],7.92,147.23],[["STD","40S"],9.53,176.58],[["XS","20","80S"],12.7,234.44],[["30"],15.88,291.82]]],["32",812.8,[[["10"],7.92,157.24],[["STD"],9.53,188.82],[["20"],12.7,250.64],[["30"],15.88,312.15],[["40"],17.48,342.91]]],["34",863.6,[[["10"],7.92,167.2],[["STD"],9.53,200.31],[["20"],12.7,266.61],[["30"],15.88,332.12],[["40"],17.48,364.9]]],["36",914.4,[[["10"],7.92,176.98],[["STD","40S"],9.53,212.34],[["XS","80S"],12.7,282.13]]]];
+function filaTabla(dIn){return TCAN.find(r=>Math.abs(pulgNum(r[0])-dIn)<0.001);}
+function tablaCan(o){
+  if(!/^(CAN|TUB)/.test(cmp(o.fam))||o.dIn==null)return;const r=filaTabla(o.dIn);if(!r)return;
+  if(o.dMm==null){o.dMm=r[1];o.mmCalc=true;}
+  const sch=(String(o.esp).match(/SCH\s*(\d+S?)|\b(STD|XS)\b/i)||String(o.desc).match(/E=\s*SCH\s*(\d+S?)|E=\s*(STD|XS)\b/i));
+  if(o.eMm==null&&sch){const k=(sch[1]||sch[2]).toUpperCase(),f=r[2].find(x=>x[0].includes(k));if(f){o.eMm=f[1];o.eCalc=true;}}
+  if(o.eMm!=null){const f=r[2].find(x=>Math.abs(x[1]-o.eMm)<=0.05);o.sch=f?f[0].join(' / '):'';
+    o.kgm=f?f[2]:Math.round((o.dMm-o.eMm)*o.eMm*0.02466*100)/100;o.kgCalc=!f;
+    if(o.lar)o.peso=Math.round(o.kgm*o.lar*10)/10;}}
 async function cargarMae(){
   if(MAE)return;try{const snap=await S.db.collection('maestro').get();const docs={};snap.docs.forEach(d=>docs[d.id]=d.data());
     MAE_INFO=docs.meta||null;if(!MAE_INFO){MAE=[];$('maeInfo').textContent='Aún no hay maestro cargado. Súbelo abajo, en "Cargar o actualizar el maestro".';return;}
@@ -579,12 +596,13 @@ function critMae(){
     if(q!=null)C.push({n:'diámetro',f:o=>{const x=usaMm?o.dMm:o.dIn;if(x==null)return 0;const d=Math.abs(x-q);return d<=(usaMm?1:0.001)?1:Math.max(0,1-d/q);}});}
   const tipo=v('q_tipo');if(tipo){const ts=sinAc(tipo).split(/[\s,]+/).filter(Boolean).map(t=>{const k=cmp(t);return SIN_TIPO[k]||k;});
     C.push({n:'tipo',f:o=>ts.every(t=>o.c.includes(t))?1:0});}
-  const conf=v('q_conf');if(conf){const ts=sinAc(conf).replace(/PUNTA|CON|HILO(?= ?(BSP|NPT))/g,' ').split(/[,]+|\s+(?=\S)/).map(cmp).filter(Boolean);
-    const grupos=[];for(let i=0;i<ts.length;i++){let t=ts[i];if(t==='SIN'&&ts[i+1]==='LACA'){t='SINLACA';i++;}const s=SIN_CONF.find(([re])=>re.test(t));grupos.push(s?s[1]:[t]);}
-    C.push({n:'configuración',f:o=>grupos.every(g=>g.some(p=>o.cc.includes(p)))?1:0});}
+  const gr2=(txt,re0)=>{const ts=sinAc(txt).replace(/\(.*?\)/g,' ').replace(/PUNTA|CON |HILO(?= ?(BSP|NPT))/g,' ').split(/[,]+|\s+(?=\S)/).map(cmp).filter(Boolean);
+    const g=[];for(let i=0;i<ts.length;i++){let t=ts[i];if(t==='SIN'&&ts[i+1]==='LACA'){t='SINLACA';i++;}const s=SIN_CONF.find(([re])=>re.test(t));g.push(s?s[1]:[t]);}return g;};
+  const conf=v('q_conf');if(conf){const g=gr2(conf);C.push({n:'acabado',f:o=>g.every(x=>x.some(p=>o.ca.includes(p)))?1:0});}
+  const pun=v('q_pun');if(pun){const g=gr2(pun);C.push({n:'punta',f:o=>g.every(x=>x.some(p=>o.cp.includes(p)))?1:0});}
   const fam=v('q_fam');if(fam){const k=cmp(fam),al=SIN_FAM[k]||[k];C.push({n:'familia',f:o=>al.some(a=>cmp(o.fam).startsWith(a))?1:0});}
   const pre=v('q_pre');if(pre){const k=cmp(pre);C.push({n:'prefijo',f:o=>cmp(o.cod).startsWith(k)||cmp(o.sec)===k?1:0});}
-  const esp=v('q_esp');if(esp){const k=cmp(esp);if(/SCH|STD|XS/.test(k)){C.push({n:'espesor',f:o=>o.c.includes(k)?1:0});}
+  const esp=v('q_esp');if(esp){const k=cmp(esp);if(/SCH|STD|XS/.test(k)){const s2=k.replace('SCH','');C.push({n:'espesor',f:o=>o.c.includes(k)||(o.sch||'').split(' / ').includes(s2)?1:0});}
     else{const q=numCL(esp);if(q!=null)C.push({n:'espesor',f:o=>o.eMm==null?0:Math.abs(o.eMm-q)<=0.05?1:Math.max(0,1-Math.abs(o.eMm-q)/q)});}}
   const gr=v('q_gr');if(gr){const k=cmp(gr).replace(/^GRADO/,'GR');C.push({n:'grado',f:o=>o.c.includes(k)?1:0});}
   const lar=v('q_lar');if(lar){const q=numCL(lar);if(q!=null)C.push({n:'largo',f:o=>o.lar==null?0:Math.abs(o.lar-q)<=0.05?1:Math.max(0,1-Math.abs(o.lar-q)/q)});}
@@ -601,10 +619,10 @@ function buscarMae(){
   MRES=res.map(x=>x.o);
   $('qModo').innerHTML=aprox?'<b>No hay coincidencia exacta.</b> Te muestro los más parecidos, ordenados por cuántos criterios cumplen y qué tan cerca están las medidas.':'Coincidencias exactas con '+C.map(c=>c.n).join(', ')+'.';
   $('qN').textContent=(aprox?res.length+' parecidos':res.length.toLocaleString('es-CL')+' artículos')+(res.length>300?' · se muestran 300; descarga el Excel para verlos todos':'');
-  body.innerHTML=res.slice(0,300).map(({o,ok})=>'<tr><td>'+esc(o.tbd)+'</td><td>'+esc(o.cod)+'</td><td>'+esc(o.desc)+'</td><td>'+esc(o.conf)+'</td><td>'+esc(o.tam)+'</td><td>'+esc(o.ori)+'</td><td class="n">'+esc(o.pulg)+'</td><td class="n">'+esc(o.mm)+'</td><td>'+esc(o.esp)+'</td><td>'+esc(o.norma)+'</td><td>'+esc(o.proc)+'</td><td>'+esc(o.acab)+'</td><td>'+esc(o.ext)+'</td><td>'+(ok===C.length?'✔':ok+' de '+C.length)+'</td></tr>').join('');}
+  body.innerHTML=res.slice(0,300).map(({o,ok})=>'<tr><td>'+esc(o.tbd)+'</td><td>'+esc(o.cod)+'</td><td>'+esc(o.desc)+'</td><td>'+esc(o.conf)+'</td><td>'+esc(o.tam)+'</td><td>'+esc(o.ori)+'</td><td class="n">'+esc(o.pulg)+'</td><td class="n">'+(o.mmCalc?'<i title="Desde la tabla Tubexa">'+fmt(o.dMm)+'*</i>':esc(o.mm))+'</td><td>'+esc(o.esp)+(o.eCalc?' <i title="Desde la tabla Tubexa">('+fmt(o.eMm)+' mm*)</i>':'')+'</td><td>'+esc(o.sch||'')+'</td><td class="n">'+(o.kgm!=null?(o.kgCalc?'<i title="Calculado con la fórmula de peso">'+fmt(o.kgm)+'*</i>':fmt(o.kgm)):'')+'</td><td class="n">'+(o.peso!=null?fmt(o.peso):'')+'</td><td>'+esc(o.norma)+'</td><td>'+esc(o.proc)+'</td><td>'+esc(o.acab)+'</td><td>'+esc(o.ext)+'</td><td>'+(ok===C.length?'✔':ok+' de '+C.length)+'</td></tr>').join('');}
 let tMae=null;document.querySelectorAll('#maestro .mgrid input').forEach(i=>i.addEventListener('input',()=>{clearTimeout(tMae);tMae=setTimeout(buscarMae,200);}));
 $('qLimpiar').addEventListener('click',()=>{document.querySelectorAll('#maestro .mgrid input').forEach(i=>i.value='');buscarMae();});
-$('qX').addEventListener('click',()=>{if(!MRES.length)return;bajar('Búsqueda maestro '+hoyTxt()+'.xlsx',[['Maestro',[['TBD','Código de artículo','Descripción','Configuración','Tamaño','Color','Sección','Diámetro (pulg)','Diámetro (mm)','Espesor','Norma','Proceso','Acabado','Extremos'],...MRES.map(o=>MCOL.map(k=>o[k]))]]]);});
+$('qX').addEventListener('click',()=>{if(!MRES.length)return;bajar('Búsqueda maestro '+hoyTxt()+'.xlsx',[['Maestro',[['TBD','Código de artículo','Descripción','Configuración','Tamaño','Color','Sección','Diámetro (pulg)','Diámetro (mm)','Espesor','Norma','Proceso','Acabado','Extremos','OD mm (tabla)','Espesor mm (tabla)','SCH','kg/m','Peso barra (kg)'],...MRES.map(o=>[...MCOL.map(k=>o[k]),o.dMm??'',o.eMm??'',o.sch||'',o.kgm??'',o.peso??''])]]]);});
 $('maeF').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const m=$('maeM');m.textContent='Leyendo maestro…';
   try{const X=await xlsx(),wb=X.read(await f.arrayBuffer());let rows=null;
     for(const n of ['MAESTRO',...wb.SheetNames]){if(!wb.Sheets[n])continue;const a=X.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:false});
