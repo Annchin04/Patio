@@ -44,6 +44,10 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;color:#111}
 .s0,.s2{background:var(--grn);color:#fff}.s1{background:var(--red);color:#fff}.s3{background:var(--org)}.s-1{background:var(--yel)}
 section[hidden]{display:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:6px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}.kpi span{display:block;font-size:13px;color:var(--mute)}.kpi b{font:700 26px "Inter Tight",sans-serif}
+textarea{font:inherit;font-size:16px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.lbl{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;margin-top:10px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .mgrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
 th.srt{cursor:pointer;text-decoration:underline dotted;white-space:nowrap}
@@ -51,7 +55,7 @@ th.srt{cursor:pointer;text-decoration:underline dotted;white-space:nowrap}
 </style>
 <header><h1>Patio Tubexa</h1><p id="estadoCarga">Cargando datos…</p></header>
 <nav id="nav">
-<a href="#resumen">Resumen</a><a href="#inventario">Inventario</a><a href="#movimientos">Movimientos</a><a href="#etiquetas">Etiquetas</a><a href="#auditoria">Auditoría</a><a href="#sin-tbd">Sin TBD</a><a href="#maestro">Maestro</a><a href="#cargar">Cargar Excel</a><a href="#proximos">Próximos módulos</a>
+<a href="#resumen">Resumen</a><a href="#inventario">Inventario</a><a href="#movimientos">Movimientos</a><a href="#etiquetas">Etiquetas</a><a href="#auditoria">Auditoría</a><a href="#sin-tbd">Sin TBD</a><a href="#bitacora">Bitácora</a><a href="#tareas">Tareas</a><a href="#maestro">Maestro</a><a href="#cargar">Cargar Excel</a><a href="#proximos">Próximos módulos</a>
 </nav>
 
 <style>
@@ -178,6 +182,50 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <button class="btn" id="cfgS">Guardar ajustes</button><span class="note" id="cfgM"></span></div></div>
 </section>
 
+<section id="bitacora" class="band" hidden>
+<h2>Bitácora</h2>
+<div class="box" style="padding:12px">
+<div class="mgrid">
+<label>Fecha<input type="date" id="b_f"></label>
+<label>Actividad<input id="b_act" list="dl_act" placeholder="Inventario en pasillo, Pedestales…"></label>
+<label>Responsables<input id="b_res" list="dl_res" placeholder="Víctor Martínez, Anaís Olea…"></label>
+<label>Tipo<select id="b_tipo"><option>Rutinaria</option><option>Casual</option></select></label>
+<label>Importancia<select id="b_imp"><option>Alta</option><option selected>Media</option><option>Baja</option></select></label>
+<label>Estado<select id="b_est"><option>Logrado</option><option>Medianamente logrado</option><option>No logrado</option><option selected>En proceso</option></select></label>
+</div>
+<label class="lbl">Detalle<textarea id="b_det" rows="2" placeholder="Qué se hizo"></textarea></label>
+<label class="lbl">Observaciones<textarea id="b_obs" rows="1"></textarea></label>
+<div class="row" style="margin-top:8px"><button class="btn pri" id="b_ok">Agregar</button><button class="btn" id="b_cancel" hidden>Cancelar edición</button><button class="btn" id="b_rut">Copiar rutinarias del último día</button><span class="note" id="b_m"></span></div>
+</div>
+<div class="row" style="margin:12px 0"><label class="note">Desde <input type="date" id="b_d1"></label><label class="note">Hasta <input type="date" id="b_d2"></label>
+<select id="b_fi"><option value="">Toda importancia</option><option>Alta</option><option>Media</option><option>Baja</option></select>
+<button class="btn" id="b_x">Descargar bitácora (Excel)</button><span class="note" id="b_n"></span></div>
+<div class="scroll" style="max-height:60vh"><table><thead><tr><th>Fecha</th><th>Actividad</th><th>Detalle</th><th>Responsables</th><th>Tipo</th><th>Importancia</th><th>Estado</th><th>Observaciones</th><th></th></tr></thead><tbody id="b_tb"></tbody></table></div>
+<datalist id="dl_act"></datalist><datalist id="dl_res"></datalist>
+</section>
+
+<section id="tareas" class="band" hidden>
+<h2>Tareas de patio</h2>
+<div class="kpis" id="t_kpi"></div>
+<div class="box" style="padding:12px">
+<h3 style="font-size:18px;margin-top:0">Pegar correos</h3>
+<p class="note">En Outlook abre cada correo, Ctrl + A y Ctrl + C, y pégalo aquí. Puedes pegar varios seguidos.</p>
+<textarea id="t_txt" rows="6" placeholder="De: …&#10;Enviado el: …&#10;Asunto: …"></textarea>
+<div class="row" style="margin-top:8px"><button class="btn pri" id="t_leer">Leer correos</button><span class="note" id="t_m"></span></div>
+<div id="t_draft"></div>
+</div>
+<details class="box" style="padding:12px"><summary>Agregar una tarea a mano</summary>
+<div class="mgrid" style="margin-top:8px">
+<label>Tarea<input id="t_as"></label><label>Solicitante<input id="t_de" list="dl_res" placeholder="Roy Jackson…"></label>
+<label>Responsable<input id="t_rp" list="dl_res" value="Anaís Olea"></label><label>Urgencia (días hábiles)<input id="t_ur" type="number" min="0" value="3"></label>
+</div><div class="row" style="margin-top:8px"><button class="btn pri" id="t_add">Agregar tarea</button></div></details>
+<div class="row" style="margin:12px 0"><select id="t_fe"><option value="pend">Pendientes</option><option value="cump">Cumplidas</option><option value="">Todas</option></select>
+<label class="note">Recordar <select id="t_rec"><option value="1">1 día antes</option><option value="3">3 días antes</option><option value="1,3" selected>1 y 3 días antes</option></select></label>
+<button class="btn" id="t_ics">Recordatorios de pendientes (.ics)</button><button class="btn" id="t_x">Descargar tareas (Excel)</button></div>
+<div class="scroll" style="max-height:60vh"><table><thead><tr><th>Vence</th><th>Tarea</th><th>Solicitante</th><th>Responsable</th><th>Recibida</th><th class="n">Días</th><th>Estado</th><th></th></tr></thead><tbody id="t_tb"></tbody></table></div>
+<p class="note">El archivo .ics se abre en el celular o en Outlook y agrega la tarea al calendario con su aviso.</p>
+</section>
+
 <section id="maestro" class="band" hidden>
 <h2>Maestro de artículos</h2>
 <p class="note" id="maeInfo">Cargando maestro…</p>
@@ -238,7 +286,7 @@ const fmt=n=>n==null||n===''?'':Number(n).toLocaleString('es-CL');
 const peso=n=>n==null?'':(n<0?'-':'')+'$'+Math.round(Math.abs(n)).toLocaleString('es-CL');
 const S={lines:[],ubic:[],precios:{},cfg:{umbral:12,log:280},db:null,pending:null};
 const EST={0:'Verde','2':'Verde (vacía)',1:'Rojo',3:'Naranjo','-1':'Sin revisar'};
-const PROX=['Bitácora: texto libre, actividades rutinarias o casuales, importancia alta/media/baja','Tareas de patio: pegar correos, urgencia en días, recordatorio en el celular, cumplimiento','Importaciones: RP-0024 desde texto, camiones con n° de factura y patente, horas extra','Cubicación: unidades por paquete y capacidad por ubicación (alto máx. 9 m, cuartones 10x10)','Dotación y estándar de inventario: quién participa, rol y capacitación','Requisiciones LOG con número correlativo editable (responsable Roy Jackson González)','Guías ISO EASY: Permiso laboral RI-0072','Cronograma y Gantt: tiempos reales vs teóricos','Vista jefe de planta: KPIs por día y mes, bitácora resumida (en Excel)'];
+const PROX=['Importaciones: RP-0024 desde texto, camiones con n° de factura y patente, horas extra','Cubicación: unidades por paquete y capacidad por ubicación (alto máx. 9 m, cuartones 10x10)','Dotación y estándar de inventario: quién participa, rol y capacitación','Requisiciones LOG con número correlativo editable (responsable Roy Jackson González)','Guías ISO EASY: Permiso laboral RI-0072','Cronograma y Gantt: tiempos reales vs teóricos','Vista jefe de planta: KPIs por día y mes, bitácora resumida (en Excel)'];
 $('prox').innerHTML=PROX.map(t=>'<li>'+esc(t)+'</li>').join('');
 
 const UBIC_DEF=[{"p":"PA-01","u":["PA-01-01-0","PA-01-02-0","PA-01-03-0","PA-01-04-0","PA-01-05-0","PA-01-06-0","PA-01-07-0","PA-01-08-0","PA-01-09-0","PA-01-10-0","PA-01-11-0","PA-01-12-0","PA-01-13-0","PA-01-14-0","PA-01-15-0","PA-01-16-0","PA-01-17-0","PA-01-18-0","PA-01-19-0","PA-01-20-0","PA-01-21-0","PA-01-22-0","PA-01-23-0","PA-01-24-0","PA-01-25-0","PA-01-26-0"]},{"p":"PA-02","u":["PA-02-01-0","PA-02-02-0","PA-02-03-0"]},{"p":"PA-03","u":["PA-03-01-0","PA-03-02-0","PA-03-03-0","PA-03-04-0","PA-03-05-0","PA-03-06-0","PA-03-07-0","PA-03-08-0","PA-03-09-0","PA-03-10-0","PA-03-11-0"]},{"p":"PA-04","u":["PA-04-01-0","PA-04-02-0","PA-04-03-0","PA-04-04-0","PA-04-05-0","PA-04-06-0","PA-04-07-0","PA-04-08-0","PA-04-09-0","PA-04-10-0","PA-04-11-0"]},{"p":"PA-05","u":["PA-05-01-0","PA-05-02-0","PA-05-03-0","PA-05-04-0","PA-05-05-0","PA-05-06-0","PA-05-07-0","PA-05-08-0","PA-05-09-0","PA-05-10-0","PA-05-11-0"]},{"p":"PA-07","u":["PA-07-01-0","PA-07-02-0","PA-07-03-0","PA-07-04-0","PA-07-05-0","PA-07-06-0","PA-07-07-0","PA-07-08-0","PA-07-09-0","PA-07-10-0","PA-07-11-0","PA-07-12-0","PA-07-13-0","PA-07-14-0","PA-07-15-0","PA-07-16-0","PA-07-17-0","PA-07-18-0","PA-07-19-0","PA-07-20-0","PA-07-21-0","PA-07-22-0"]},{"p":"PA-08","u":["PA-08-01-0","PA-08-02-0","PA-08-03-0","PA-08-04-0","PA-08-05-0","PA-08-06-0","PA-08-07-0","PA-08-08-0","PA-08-09-0","PA-08-10-0","PA-08-11-0","PA-08-12-0","PA-08-13-0","PA-08-14-0","PA-08-15-0","PA-08-16-0","PA-08-17-0","PA-08-18-0","PA-08-19-0","PA-08-20-0","PA-08-21-0","PA-08-22-0"]},{"p":"PA-09","u":["PA-09-01-0","PA-09-02-0","PA-09-03-0","PA-09-04-0","PA-09-05-0","PA-09-06-0","PA-09-07-0","PA-09-08-0","PA-09-09-0","PA-09-10-0","PA-09-11-0","PA-09-12-0","PA-09-13-0","PA-09-14-0","PA-09-15-0","PA-09-16-0","PA-09-17-0","PA-09-18-0","PA-09-19-0","PA-09-20-0","PA-09-21-0"]},{"p":"PA-10","u":["PA-10-01-0","PA-10-02-0","PA-10-03-0","PA-10-04-0","PA-10-05-0","PA-10-06-0","PA-10-07-0","PA-10-08-0","PA-10-09-0","PA-10-10-0","PA-10-11-0","PA-10-12-0","PA-10-13-0","PA-10-14-0","PA-10-15-0","PA-10-16-0","PA-10-17-0","PA-10-18-0","PA-10-19-0","PA-10-20-0","PA-10-21-0"]},{"p":"PA-11","u":["PA-11-01-0","PA-11-02-0","PA-11-03-0","PA-11-04-0","PA-11-05-0","PA-11-06-0","PA-11-07-0","PA-11-08-0","PA-11-09-0","PA-11-10-0","PA-11-11-0","PA-11-12-0","PA-11-13-0","PA-11-14-0","PA-11-15-0","PA-11-16-0","PA-11-17-0","PA-11-18-0","PA-11-19-0","PA-11-20-0","PA-11-21-0"]},{"p":"PA-12","u":["PA-12-01-0","PA-12-02-0","PA-12-03-0","PA-12-04-0","PA-12-05-0","PA-12-06-0"]},{"p":"PA-13","u":["PA-13-01-0","PA-13-02-0","PA-13-03-0","PA-13-04-0","PA-13-05-0","PA-13-06-0"]},{"p":"PA-14","u":["PA-14-01-0","PA-14-02-0","PA-14-03-0","PA-14-04-0","PA-14-05-0","PA-14-06-0"]},{"p":"PA-15","u":["PA-15-01-0","PA-15-02-0","PA-15-03-0","PA-15-04-0","PA-15-05-0","PA-15-06-0","PA-15-07-0"]},{"p":"PA-16","u":["PA-16-01-0","PA-16-02-0","PA-16-03-0","PA-16-04-0","PA-16-05-0","PA-16-06-0","PA-16-07-0"]},{"p":"PA-17","u":["PA-17-01-0","PA-17-02-0","PA-17-03-0","PA-17-04-0","PA-17-05-0","PA-17-06-0","PA-17-07-0"]},{"p":"PA-18","u":["PA-18-01-0","PA-18-02-0","PA-18-03-0","PA-18-04-0","PA-18-05-0","PA-18-06-0","PA-18-07-0"]},{"p":"PA-19","u":["PA-19-01-0","PA-19-02-0","PA-19-03-0","PA-19-04-0"]},{"p":"PA-20","u":["PA-20-01-0","PA-20-32-0"]},{"p":"PA-21","u":["PA-21-01-0","PA-21-02-0","PA-21-03-0","PA-21-04-0","PA-21-05-0","PA-21-06-0","PA-21-07-0","PA-21-08-0"]},{"p":"PA-22","u":["PA-22-01-0","PA-22-02-0","PA-22-03-0","PA-22-04-0","PA-22-05-0","PA-22-06-0","PA-22-07-0"]},{"p":"PA-23","u":["PA-23-01-0","PA-23-02-0","PA-23-03-0","PA-23-04-0","PA-23-05-0","PA-23-06-0"]},{"p":"PA-24","u":["PA-24-01-0","PA-24-02-0","PA-24-03-0","PA-24-04-0","PA-24-05-0","PA-24-06-0","PA-24-07-0"]},{"p":"PA-26","u":["PA-26-01-A","PA-26-01-B","PA-26-02-A","PA-26-02-B","PA-26-03-A","PA-26-03-B","PA-26-04-A","PA-26-04-B","PA-26-05-A","PA-26-05-B"]},{"p":"PA-27","u":["PA-27-01-A","PA-27-01-B","PA-27-02-A","PA-27-02-B","PA-27-03-A","PA-27-03-B","PA-27-04-A","PA-27-04-B","PA-27-05-A","PA-27-05-B"]},{"p":"PA-28","u":["PA-28-01-A","PA-28-01-B","PA-28-02-A","PA-28-02-B","PA-28-03-A","PA-28-03-B","PA-28-04-A","PA-28-04-B","PA-28-05-A","PA-28-05-B"]},{"p":"PA-29","u":["PA-29-01-A","PA-29-01-B","PA-29-02-A","PA-29-02-B","PA-29-03-A","PA-29-03-B","PA-29-04-A","PA-29-04-B","PA-29-05-A","PA-29-05-B"]},{"p":"PA-30","u":["PA-30-01-0","PA-30-02-0","PA-30-03-0"]}];
@@ -316,7 +364,7 @@ function calcFuera(){
   }
   FUERA.sort((a,b)=>a.L.ubi<b.L.ubi?-1:1);
 }
-function render(){resumen();inventario();movimientos();etiquetas();auditoria();sinTbd();}
+function render(){resumen();inventario();movimientos();etiquetas();auditoria();sinTbd();bitacora();tareas();}
 
 function resumen(){
   const lista=S.ubic.flatMap(p=>p.u),total=lista.length||291;
@@ -338,7 +386,9 @@ function resumen(){
   const dm=f=>f.slice(8,10)+'-'+f.slice(5,7);
   const dR=typeof diasRespaldo==='function'?diasRespaldo():null;
   const bk=dR===0?'':'<p style="margin:0 0 8px">💾 '+(dR===null?'Aún no descargas un respaldo en este computador.':'Último respaldo hace '+dR+' día'+(dR>1?'s':'')+'.')+' <a href="#cargar">Descargar respaldo</a></p>';
-  $('avisos').innerHTML=bk+(!viejas.length?'<p style="margin:0">Todas las ubicaciones revisadas tienen menos de 7 días.</p>':
+  const kt=typeof kpiTar==='function'?kpiTar():null;
+  const tk=kt&&(kt.venc||kt.pr)?'<p style="margin:0 0 8px">📋 Tareas: '+(kt.venc?'<b>'+kt.venc+' vencida'+(kt.venc>1?'s':'')+'</b>':'')+(kt.venc&&kt.pr?' · ':'')+(kt.pr?kt.pr+' vence'+(kt.pr>1?'n':'')+' hoy o mañana':'')+' <a href="#tareas">Ver tareas</a></p>':'';
+  $('avisos').innerHTML=bk+tk+(!viejas.length?'<p style="margin:0">Todas las ubicaciones revisadas tienen menos de 7 días.</p>':
     '<details><summary>'+viejas.length+' ubicaciones con más de 7 días sin inventariar</summary><div class="chips">'+
     Object.keys(porP).sort().map(p=>'<span>'+esc(p)+': '+porP[p].n+' (desde '+dm(porP[p].f)+')</span>').join('')+'</div></details>');
 }
@@ -490,7 +540,9 @@ $('bkX').addEventListener('click',async()=>{
   const aud=[['Ubicación','TBD','Código','Descripción','Configuración','Tamaño','Color','Almacén','Stock AX','Contado','Diferencia (ML)','Precio ML','Diferencia ($)'],...AUD.map(x=>[x.ubi,x.tbd,x.cod,x.desc,x.conf,x.tam,x.ori,x.alm,x.ax,x.fis,x.dif,x.p,x.v])];
   const seen=new Set(),sin=[['Código','Descripción','Configuración','Tamaño','Color']];for(const L of SIN){const r=[L.cod||'',L.desc||'',L.conf||'',L.tam||'',L.ori||''];const k=r.join('|');if(!seen.has(k)){seen.add(k);sin.push(r);}}
   const et=[['TBD sin etiqueta de producto (para AX)',$('tbdList').value],[],['Ubicaciones sin cartel / etiqueta de ubicación',$('cartN').textContent],['Ubicaciones sin pedestal',$('pedN').textContent]];
-  await bajar('Respaldo Patio Tubexa '+hoyTxt()+'.xlsx',[['Resumen',res],['Movimientos',mov],['Reubicación',reu],['Auditoría',aud],['Sin TBD',sin],['Etiquetas',et],['BBDD',bb],['Ubicaciones',ub],['Precios',pr],['Config',cf]]);
+  const BI=[['id',...BF],...S.bit.map(x=>[x.id,...BF.map(k=>x[k]??'')])];
+  const TK=['id','as','de','rp','det','fe','cre','ur','lim','est','cum'],TA=[TK,...S.tar.map(t=>TK.map(k=>t[k]??''))];
+  await bajar('Respaldo Patio Tubexa '+hoyTxt()+'.xlsx',[['Resumen',res],['Bitácora',BI],['Tareas',TA],['Movimientos',mov],['Reubicación',reu],['Auditoría',aud],['Sin TBD',sin],['Etiquetas',et],['BBDD',bb],['Ubicaciones',ub],['Precios',pr],['Config',cf]]);
   lsSet('ultimoRespaldo',hoyTxt());avisoRespaldo();resumen();});
 $('bkF').addEventListener('change',async ev=>{
   const f=ev.target.files[0];if(!f)return;const m=$('bkM');m.textContent='Leyendo respaldo…';
@@ -506,6 +558,9 @@ $('bkF').addEventListener('change',async ev=>{
     const cf={...S.cfg};for(const r of (hoja('Config')||[]).slice(1))if(r[0]!=='')cf[r[0]]=isNaN(Number(r[1]))?r[1]:Number(r[1]);
     for(const [fe,ls] of Object.entries(por))await S.db.doc('bbdd/'+fe).set({lines:ls});
     const pasillos=Object.entries(pas).map(([p,u])=>({p,u}));
+    const bi=hoja('Bitácora'),ta=hoja('Tareas');
+    if(bi&&bi[0]&&bi[0][0]==='id'){const H2=bi[0];S.bit=bi.slice(1).filter(r=>r[0]).map(r=>Object.fromEntries(H2.map((h,i)=>[h,String(r[i]??'')])));await S.db.doc('bitacora/lista').set({items:S.bit});}
+    if(ta&&ta[0]&&ta[0][0]==='id'){const H2=ta[0];S.tar=ta.slice(1).filter(r=>r[0]).map(r=>Object.fromEntries(H2.map((h,i)=>[h,h==='ur'?Number(r[i]||0):String(r[i]??'')])));await S.db.doc('tareas/lista').set({items:S.tar});}
     await S.db.doc('ubicaciones/lista').set({pasillos});await S.db.doc('precios/diarios').set({map:pr});await S.db.doc('config/main').set(cf);
     S.lines=Object.entries(por).flatMap(([fe,ls])=>ls.map(L=>({...L,f:fe})));S.ubic=pasillos;S.precios=pr;S.cfg=cf;
     $('cfgU').value=cf.umbral;$('cfgL').value=cf.log;$('fPas').innerHTML='<option value="">Todos los pasillos</option>';$('fAno').innerHTML='<option value="">Todos los años</option>';$('fMes').innerHTML='<option value="">Todos los meses</option>';
@@ -547,7 +602,98 @@ $('cfgS').addEventListener('click',async()=>{S.cfg={umbral:Number($('cfgU').valu
   try{await S.db.doc('config/main').set(S.cfg);$('cfgM').textContent='Guardado.';recalcular();}catch(e){$('cfgM').textContent='No se pudo guardar: '+(e.code||e);}});
 
 /* ---------- navegación y carga ---------- */
-const vistas=['resumen','inventario','movimientos','etiquetas','auditoria','sin-tbd','maestro','cargar','proximos'];
+const vistas=['resumen','inventario','movimientos','etiquetas','auditoria','sin-tbd','bitacora','tareas','maestro','cargar','proximos'];
+/* ---------- BITÁCORA ---------- */
+S.bit=[];S.tar=[];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fdm=f=>f?f.split('-').reverse().join('-'):'';
+const guardaBit=()=>S.db.doc('bitacora/lista').set({items:S.bit});
+let bEdit=null;
+function bitacora(){
+  if(!$('b_f').value)$('b_f').value=hoyTxt();
+  const d1=$('b_d1').value,d2=$('b_d2').value,fi=$('b_fi').value;
+  const rows=S.bit.filter(x=>(!d1||x.f>=d1)&&(!d2||x.f<=d2)&&(!fi||x.imp===fi)).sort((a,b)=>a.f<b.f?1:a.f>b.f?-1:0);
+  $('b_n').textContent=rows.length+' actividades';
+  const IC={Alta:'s1',Media:'s3',Baja:'s0'};
+  $('b_tb').innerHTML=rows.map(x=>'<tr><td style="white-space:nowrap">'+fdm(x.f)+'</td><td>'+esc(x.act)+'</td><td>'+esc(x.det)+'</td><td>'+esc(x.res)+'</td><td>'+esc(x.tipo)+'</td><td><span class="pill '+IC[x.imp]+'">'+esc(x.imp)+'</span></td><td>'+esc(x.est)+'</td><td>'+esc(x.obs)+'</td><td style="white-space:nowrap"><button class="btn" data-be="'+x.id+'">Editar</button> <button class="btn" data-bd="'+x.id+'">Borrar</button></td></tr>').join('')||'<tr><td colspan="9">Sin actividades.</td></tr>';
+  const acts=[...new Set(S.bit.map(x=>x.act))],res=[...new Set(S.bit.flatMap(x=>String(x.res).split(/[,\n]/).map(s=>s.trim().replace(/\.$/,''))).concat(S.tar.flatMap(t=>[t.de,t.rp])).filter(Boolean))];
+  $('dl_act').innerHTML=acts.map(a=>'<option>'+esc(a)+'</option>').join('');$('dl_res').innerHTML=res.map(a=>'<option>'+esc(a)+'</option>').join('');}
+const BF=['f','act','det','res','tipo','imp','est','obs'],BID={f:'b_f',act:'b_act',det:'b_det',res:'b_res',tipo:'b_tipo',imp:'b_imp',est:'b_est',obs:'b_obs'};
+$('b_ok').addEventListener('click',async()=>{const x={};BF.forEach(k=>x[k]=$(BID[k]).value.trim());
+  if(!x.act){$('b_m').textContent='Escribe la actividad.';return;}
+  if(bEdit){Object.assign(S.bit.find(y=>y.id===bEdit),x);bEdit=null;$('b_ok').textContent='Agregar';$('b_cancel').hidden=true;}else S.bit.push({id:uid(),...x});
+  try{await guardaBit();$('b_m').textContent='Guardado.';['b_act','b_det','b_obs'].forEach(i=>$(i).value='');bitacora();}catch(e){$('b_m').textContent='No se pudo guardar: '+(e.message||e);}});
+$('b_cancel').addEventListener('click',()=>{bEdit=null;$('b_ok').textContent='Agregar';$('b_cancel').hidden=true;});
+$('b_tb').addEventListener('click',async ev=>{const e=ev.target.dataset;
+  if(e.be){const x=S.bit.find(y=>y.id===e.be);BF.forEach(k=>$(BID[k]).value=x[k]||'');bEdit=x.id;$('b_ok').textContent='Guardar cambios';$('b_cancel').hidden=false;$('b_act').scrollIntoView({block:'center'});}
+  if(e.bd&&confirm('¿Borrar esta actividad?')){S.bit=S.bit.filter(y=>y.id!==e.bd);await guardaBit();bitacora();}});
+$('b_rut').addEventListener('click',async()=>{const hoy=$('b_f').value||hoyTxt();const prev=[...new Set(S.bit.filter(x=>x.f<hoy).map(x=>x.f))].sort().at(-1);
+  if(!prev){$('b_m').textContent='No hay días anteriores.';return;}
+  const r=S.bit.filter(x=>x.f===prev&&x.tipo==='Rutinaria'&&!S.bit.some(y=>y.f===hoy&&y.act===x.act));
+  r.forEach(x=>S.bit.push({...x,id:uid(),f:hoy,est:'En proceso',obs:''}));await guardaBit();$('b_m').textContent=r.length+' rutinarias copiadas desde el '+fdm(prev)+'.';bitacora();});
+['b_d1','b_d2','b_fi'].forEach(i=>$(i).addEventListener('change',bitacora));
+$('b_x').addEventListener('click',()=>{const d1=$('b_d1').value,d2=$('b_d2').value;const rows=S.bit.filter(x=>(!d1||x.f>=d1)&&(!d2||x.f<=d2)).sort((a,b)=>a.f<b.f?-1:1);
+  const dias=[...new Set(rows.map(x=>x.f))],h=[];
+  for(const d of dias){h.push(['Actividades correspondientes a '+d.split('-').reverse().join('.')],[],['Actividad','Detalle','Responsables','Estado','Observaciones','Tipo','Importancia']);
+    rows.filter(x=>x.f===d).forEach(x=>h.push([x.act,x.det,x.res,x.est,x.obs,x.tipo,x.imp]));h.push([]);}
+  const jp=[['Fecha','Actividad','Estado','Responsables','Importancia'],...rows.filter(x=>x.imp!=='Baja').map(x=>[fdm(x.f),x.act,x.est,x.res,x.imp])];
+  bajar('Bitácora '+hoyTxt()+'.xlsx',[['Bitácora',h],['Resumen jefe de planta',jp]]);});
+
+/* ---------- TAREAS ---------- */
+const guardaTar=()=>S.db.doc('tareas/lista').set({items:S.tar});
+const sumaHabiles=(f,n)=>{const d=new Date(f+'T12:00');let k=0;while(k<n){d.setDate(d.getDate()+1);if(d.getDay()%6)k++;}return d.toISOString().slice(0,10);};
+const urgDe=de=>/roy|jackson/i.test(de||'')?2:3;
+function leerCorreos(t){
+  const ls=t.replace(/\r/g,'').split('\n'),out=[];let cur=null;
+  const hdr=(l,re)=>{const m=l.match(re);return m?m[1].trim():null;};
+  for(const l of ls){const de=hdr(l,/^\s*(?:De|From)\s*:\s*(.+)$/i);
+    if(de){cur={de:de.replace(/<.*?>/,'').replace(/["']/g,'').trim(),as:'',fe:'',cuerpo:[]};out.push(cur);continue;}
+    if(!cur){cur={de:'',as:'',fe:'',cuerpo:[]};out.push(cur);}
+    const as=hdr(l,/^\s*(?:Asunto|Subject)\s*:\s*(.+)$/i),fe=hdr(l,/^\s*(?:Enviado(?: el)?|Fecha|Sent|Date)\s*:\s*(.+)$/i);
+    if(as!=null&&!cur.as)cur.as=as;else if(fe!=null&&!cur.fe)cur.fe=fe;else if(!/^\s*(Para|To|CC|Cc|Importancia)\s*:/i.test(l))cur.cuerpo.push(l);}
+  return out.filter(c=>c.as||c.cuerpo.join('').trim()).map(c=>{const cuerpo=c.cuerpo.join('\n').trim();
+    return{as:c.as||cuerpo.split('\n')[0].slice(0,90),de:c.de,fe:c.fe,det:cuerpo.slice(0,600),ur:urgDe(c.de)};});}
+let DRAFT=[];
+$('t_leer').addEventListener('click',()=>{DRAFT=leerCorreos($('t_txt').value);
+  $('t_m').textContent=DRAFT.length?DRAFT.length+' correos encontrados. Revisa y ajusta antes de agregar.':'No encontré correos en el texto.';
+  $('t_draft').innerHTML=DRAFT.length?'<div class="scroll"><table><thead><tr><th>✔</th><th>Tarea</th><th>Solicitante</th><th>Responsable</th><th>Urgencia (días hábiles)</th></tr></thead><tbody>'+
+    DRAFT.map((d,i)=>'<tr><td><input type="checkbox" data-i="'+i+'" checked></td><td><input data-k="as" data-i="'+i+'" value="'+esc(d.as)+'" style="width:100%"></td><td><input data-k="de" data-i="'+i+'" value="'+esc(d.de)+'"></td><td><input data-k="rp" data-i="'+i+'" value="Anaís Olea" list="dl_res"></td><td><input data-k="ur" data-i="'+i+'" type="number" min="0" value="'+d.ur+'" style="width:70px"></td></tr>').join('')+
+    '</tbody></table></div><div class="row" style="margin-top:8px"><button class="btn pri" id="t_ok">Agregar seleccionadas</button></div>':'';
+  if(DRAFT.length)$('t_ok').addEventListener('click',async()=>{const hoy=hoyTxt();let n=0;
+    document.querySelectorAll('#t_draft input[type=checkbox]').forEach(cb=>{if(!cb.checked)return;const i=+cb.dataset.i,g=k=>document.querySelector('#t_draft input[data-k="'+k+'"][data-i="'+i+'"]').value.trim();
+      const ur=Number(g('ur')||0);S.tar.push({id:uid(),as:g('as'),de:g('de'),rp:g('rp'),det:DRAFT[i].det,fe:DRAFT[i].fe,cre:hoy,ur,lim:sumaHabiles(hoy,ur),est:'Pendiente',cum:''});n++;});
+    await guardaTar();$('t_txt').value='';$('t_draft').innerHTML='';$('t_m').textContent=n+' tareas agregadas.';tareas();});});
+$('t_add').addEventListener('click',async()=>{const as=$('t_as').value.trim();if(!as)return;const hoy=hoyTxt(),ur=Number($('t_ur').value||0);
+  S.tar.push({id:uid(),as,de:$('t_de').value.trim(),rp:$('t_rp').value.trim(),det:'',fe:'',cre:hoy,ur,lim:sumaHabiles(hoy,ur),est:'Pendiente',cum:''});await guardaTar();$('t_as').value='';tareas();});
+function kpiTar(){const hoy=hoyTxt(),c=S.tar.filter(t=>t.est==='Cumplida'),aT=c.filter(t=>t.cum<=t.lim).length,venc=S.tar.filter(t=>t.est!=='Cumplida'&&t.lim<hoy).length,
+  pr=S.tar.filter(t=>t.est!=='Cumplida'&&t.lim>=hoy&&t.lim<=sumaHabiles(hoy,1)).length,base=c.length+venc;
+  return{tot:S.tar.length,cum:c.length,aT,venc,pr,pct:base?Math.round(aT/base*100):null};}
+function tareas(){
+  const k=kpiTar(),hoy=hoyTxt();
+  $('t_kpi').innerHTML=[['Cumplimiento a tiempo',k.pct==null?'–':k.pct+'%'],['Pendientes',S.tar.length-k.cum],['Vencidas',k.venc],['Vencen hoy o mañana',k.pr],['Cumplidas',k.cum]].map(([a,b])=>'<div class="kpi"><span>'+a+'</span><b>'+b+'</b></div>').join('');
+  const fe=$('t_fe').value,rows=S.tar.filter(t=>!fe||(fe==='pend'?t.est!=='Cumplida':t.est==='Cumplida')).sort((a,b)=>a.lim<b.lim?-1:1);
+  $('t_tb').innerHTML=rows.map(t=>{const v=t.est==='Cumplida'?(t.cum<=t.lim?'s0':'s3'):t.lim<hoy?'s1':t.lim<=sumaHabiles(hoy,1)?'s3':'s0';
+    const lbl=t.est==='Cumplida'?'Cumplida '+fdm(t.cum)+(t.cum<=t.lim?'':' (atrasada)'):t.lim<hoy?'Vencida':'Pendiente';
+    return '<tr><td style="white-space:nowrap">'+fdm(t.lim)+'</td><td><b>'+esc(t.as)+'</b>'+(t.det?'<details><summary class="note">ver correo</summary><div class="note" style="white-space:pre-wrap">'+esc(t.det)+'</div></details>':'')+'</td><td>'+esc(t.de)+'</td><td>'+esc(t.rp)+'</td><td style="white-space:nowrap">'+fdm(t.cre)+'</td><td class="n">'+t.ur+'</td><td><span class="pill '+v+'">'+lbl+'</span></td><td style="white-space:nowrap">'+
+      (t.est!=='Cumplida'?'<button class="btn" data-tc="'+t.id+'">✔ Cumplida</button> <button class="btn" data-ti="'+t.id+'">📅</button> ':'<button class="btn" data-tr="'+t.id+'">Reabrir</button> ')+'<button class="btn" data-td="'+t.id+'">Borrar</button></td></tr>';}).join('')||'<tr><td colspan="8">Sin tareas.</td></tr>';}
+$('t_fe').addEventListener('change',tareas);
+$('t_tb').addEventListener('click',async ev=>{const e=ev.target.dataset,t=S.tar.find(x=>x.id===(e.tc||e.ti||e.tr||e.td));if(!t)return;
+  if(e.tc){t.est='Cumplida';t.cum=hoyTxt();}if(e.tr){t.est='Pendiente';t.cum='';}
+  if(e.ti){ics([t]);return;}if(e.td){if(!confirm('¿Borrar esta tarea?'))return;S.tar=S.tar.filter(x=>x!==t);}
+  await guardaTar();tareas();resumen();});
+function ics(ts){const al=$('t_rec').value.split(','),d=f=>f.replace(/-/g,''),nx=f=>{const x=new Date(f+'T12:00');x.setDate(x.getDate()+1);return x.toISOString().slice(0,10);},e=s=>String(s||'').replace(/[,;\\]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Patio Tubexa//ES'];
+  for(const t of ts){L.push('BEGIN:VEVENT','UID:'+t.id+'@patio-tubexa','DTSTAMP:'+d(hoyTxt())+'T120000','DTSTART;VALUE=DATE:'+d(t.lim),'DTEND;VALUE=DATE:'+d(nx(t.lim)),'SUMMARY:'+e('Vence: '+t.as),'DESCRIPTION:'+e('Solicitante: '+t.de+'\nResponsable: '+t.rp+'\n'+t.det));
+    al.forEach(n=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(t.as),'TRIGGER:-P'+n+'DT-9H','END:VALARM'));L.push('END:VEVENT');}
+  L.push('END:VCALENDAR');claude.use('downloads').then(dl=>dl.save({filename:(ts.length===1?'Tarea '+t0(ts[0].as):'Tareas pendientes '+hoyTxt())+'.ics',data:new TextEncoder().encode(L.join('\r\n'))}));}
+const t0=s=>String(s).replace(/[\\/:*?"<>|]/g,'').slice(0,40);
+$('t_ics').addEventListener('click',()=>{const p=S.tar.filter(t=>t.est!=='Cumplida');if(p.length)ics(p);});
+$('t_x').addEventListener('click',()=>{const k=kpiTar();
+  const H=[['Vence','Tarea','Solicitante','Responsable','Recibida','Urgencia (días hábiles)','Estado','Fecha cumplida','A tiempo','Detalle'],...S.tar.slice().sort((a,b)=>a.lim<b.lim?-1:1).map(t=>[fdm(t.lim),t.as,t.de,t.rp,fdm(t.cre),t.ur,t.est==='Cumplida'?'Cumplida':t.lim<hoyTxt()?'Vencida':'Pendiente',fdm(t.cum),t.est==='Cumplida'?(t.cum<=t.lim?'Sí':'No'):'',t.det])];
+  const por={};for(const t of S.tar){const o=por[t.de||'(sin solicitante)']||(por[t.de||'(sin solicitante)']={n:0,c:0,a:0});o.n++;if(t.est==='Cumplida'){o.c++;if(t.cum<=t.lim)o.a++;}}
+  const K=[['Indicador','Valor'],['Cumplimiento a tiempo',k.pct==null?'':k.pct+'%'],['Tareas totales',k.tot],['Cumplidas',k.cum],['Cumplidas a tiempo',k.aT],['Vencidas sin cumplir',k.venc],[],['Solicitante','Tareas','Cumplidas','A tiempo'],...Object.entries(por).map(([d,o])=>[d,o.n,o.c,o.a])];
+  bajar('Tareas de patio '+hoyTxt()+'.xlsx',[['KPI',K],['Tareas',H]]);});
+
 /* ---------- MAESTRO ---------- */
 const MCOL=['tbd','cod','desc','conf','tam','ori','sec','pulg','mm','esp','norma','proc','acab','ext'];
 const MHDR={'Código de barras (TBD)':'tbd','Código de artículo':'cod','Nombre del artículo':'desc','Configuración':'conf','Tamaño':'tam','Color / Origen':'ori','Sección':'sec','Diámetro (pulg)':'pulg','Diámetro (mm)':'mm','Espesor':'esp','Norma':'norma','Proceso':'proc','Acabado':'acab','Extremos':'ext'};
@@ -645,7 +791,8 @@ addEventListener('hashchange',ruta);ruta();
   const db=await claude.use('db');S.db=db;
   if(!db){clearTimeout(t);alertar('Sin acceso a los datos guardados en esta vista.');return;}
   try{
-    const [b,u,p,c]=await Promise.all([db.collection('bbdd').get(),db.doc('ubicaciones/lista').get(),db.doc('precios/diarios').get(),db.doc('config/main').get()]);
+    const [b,u,p,c,bi,ta]=await Promise.all([db.collection('bbdd').get(),db.doc('ubicaciones/lista').get(),db.doc('precios/diarios').get(),db.doc('config/main').get(),db.doc('bitacora/lista').get(),db.doc('tareas/lista').get()]);
+    S.bit=bi.exists?(bi.data().items||[]):[];S.tar=ta.exists?(ta.data().items||[]):[];
     clearTimeout(t);
     S.lines=b.docs.flatMap(d=>(d.data().lines||[]).map(L=>({...L,f:d.id})));
     S.ubic=u.exists?(u.data().pasillos||[]):UBIC_DEF;if(!u.exists&&claude.local)db.doc('ubicaciones/lista').set({pasillos:UBIC_DEF});S.precios=p.exists?(p.data().map||{}):{};if(c.exists)S.cfg={...S.cfg,...c.data()};
