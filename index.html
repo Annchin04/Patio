@@ -55,7 +55,7 @@ th.srt{cursor:pointer;text-decoration:underline dotted;white-space:nowrap}
 </style>
 <header><h1>Patio Tubexa</h1><p id="estadoCarga">Cargando datos…</p></header>
 <nav id="nav">
-<a href="#resumen">Resumen</a><a href="#inventario">Inventario</a><a href="#movimientos">Movimientos</a><a href="#etiquetas">Etiquetas</a><a href="#auditoria">Auditoría</a><a href="#sin-tbd">Sin TBD</a><a href="#bitacora">Bitácora</a><a href="#tareas">Tareas</a><a href="#maestro">Maestro</a><a href="#cargar">Cargar Excel</a><a href="#proximos">Próximos módulos</a>
+<a href="#resumen">Resumen</a><a href="#inventario">Inventario</a><a href="#movimientos">Movimientos</a><a href="#etiquetas">Etiquetas</a><a href="#auditoria">Auditoría</a><a href="#sin-tbd">Sin TBD</a><a href="#bitacora">Bitácora</a><a href="#tareas">Tareas</a><a href="#requisiciones">Requisiciones LOG</a><a href="#maestro">Maestro</a><a href="#cargar">Cargar Excel</a><a href="#proximos">Próximos módulos</a>
 </nav>
 
 <style>
@@ -228,6 +228,40 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <p class="note">El archivo .ics se abre en el celular o en Outlook y agrega la tarea al calendario con su aviso.</p>
 </section>
 
+<section id="requisiciones" class="band" hidden>
+<h2>Requisiciones LOG</h2>
+<p class="note" id="r_pl">Cargando plantilla…</p>
+<div class="box" style="padding:12px">
+<div class="mgrid">
+<label>N° requisición<input id="r_num" type="number"></label>
+<label>Fecha<input id="r_fe" type="date"></label>
+<label>Título del archivo<input id="r_ti" placeholder="GUANTES HOJA PIZARRA"></label>
+<label>Área solicitante<input id="r_ar" value="LOGISTICA"></label>
+<label>Responsable<input id="r_rs" value="ROY JACKSON GONZALEZ"></label>
+<label>Lugar de entrega<input id="r_lu" placeholder="Planta Tubexa…"></label>
+<label>Tipo de compra<select id="r_tc"><option>Nacional</option><option>Importación</option></select></label>
+<label>¿Requiere capacitación interna?<select id="r_cap"><option>NO</option><option>SI</option></select></label>
+<label>Fecha compromiso proveedor<input id="r_fp" type="date"></label>
+<label>Fecha compromiso entrega<input id="r_fen" type="date"></label>
+</div>
+<div class="row" style="margin-top:8px"><span class="note">Inspección de calidad:</span><label><input type="checkbox" id="r_ii"> Interna</label><label><input type="checkbox" id="r_ie"> Externa</label>
+<span class="note" style="margin-left:12px">Otros:</span><label><input type="checkbox" id="r_cc"> Certificados de calidad</label><label><input type="checkbox" id="r_en"> Ensayos</label></div>
+<label class="lbl" id="r_docl" hidden>Documentos de capacitación<input id="r_doc"></label>
+<h3 style="font-size:17px;margin:14px 0 6px">Ítems (máx. 20)</h3>
+<p class="note" style="margin:0 0 6px">Si escribes un código que está en el Maestro, se completan descripción, configuración, tamaño y color.</p>
+<div class="scroll"><table><thead><tr><th>#</th><th>Código</th><th>Cantidad</th><th>Unidad</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>Fecha necesidad</th><th>Proyecto</th><th></th></tr></thead><tbody id="r_it"></tbody></table></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="r_add">+ Agregar ítem</button></div>
+<label class="lbl">Observaciones del cliente interno<textarea id="r_ob" rows="3" placeholder="Una línea por observación (máx. 5)"></textarea></label>
+<label class="lbl">Criterios, normas y especificaciones de calidad<textarea id="r_cr" rows="2"></textarea></label>
+<div class="row" style="margin-top:12px"><button class="btn pri" id="r_go">Generar requisición (Excel)</button><button class="btn" id="r_nu">Nueva en blanco</button><span class="note" id="r_m"></span></div>
+</div>
+<h3 style="font-size:18px;margin:18px 0 6px">Historial</h3>
+<div class="scroll"><table><thead><tr><th>N°</th><th>Fecha</th><th>Título</th><th class="n">Ítems</th><th>Detalle</th><th></th></tr></thead><tbody id="r_hi"></tbody></table></div>
+<div class="box"><h3 style="font-size:18px">Plantilla</h3><p class="note">Sube una vez "LOG_000_plantilla_requisiciones.xlsx". Se guarda en este computador y se usa tal cual: la app solo llena las celdas verdes.</p>
+<div class="row"><input type="file" id="r_pf" accept=".xlsx"><span class="note" id="r_pm"></span></div></div>
+</section>
+
+<datalist id="dl_cod"></datalist>
 <section id="maestro" class="band" hidden>
 <h2>Maestro de artículos</h2>
 <p class="note" id="maeInfo">Cargando maestro…</p>
@@ -288,7 +322,7 @@ const fmt=n=>n==null||n===''?'':Number(n).toLocaleString('es-CL');
 const peso=n=>n==null?'':(n<0?'-':'')+'$'+Math.round(Math.abs(n)).toLocaleString('es-CL');
 const S={lines:[],ubic:[],precios:{},cfg:{umbral:12,log:280},db:null,pending:null};
 const EST={0:'Verde','2':'Verde (vacía)',1:'Rojo',3:'Naranjo','-1':'Sin revisar'};
-const PROX=['Importaciones: RP-0024 desde texto, camiones con n° de factura y patente, horas extra','Cubicación: unidades por paquete y capacidad por ubicación (alto máx. 9 m, cuartones 10x10)','Dotación y estándar de inventario: quién participa, rol y capacitación','Requisiciones LOG con número correlativo editable (responsable Roy Jackson González)','Guías ISO EASY: Permiso laboral RI-0072','Cronograma y Gantt: tiempos reales vs teóricos','Vista jefe de planta: KPIs por día y mes, bitácora resumida (en Excel)'];
+const PROX=['Importaciones: RP-0024 desde texto, camiones con n° de factura y patente, horas extra','Cubicación: unidades por paquete y capacidad por ubicación (alto máx. 9 m, cuartones 10x10)','Dotación y estándar de inventario: quién participa, rol y capacitación','Guías ISO EASY: Permiso laboral RI-0072','Cronograma y Gantt: tiempos reales vs teóricos','Vista jefe de planta: KPIs por día y mes, bitácora resumida (en Excel)'];
 $('prox').innerHTML=PROX.map(t=>'<li>'+esc(t)+'</li>').join('');
 
 const UBIC_DEF=[{"p":"PA-01","u":["PA-01-01-0","PA-01-02-0","PA-01-03-0","PA-01-04-0","PA-01-05-0","PA-01-06-0","PA-01-07-0","PA-01-08-0","PA-01-09-0","PA-01-10-0","PA-01-11-0","PA-01-12-0","PA-01-13-0","PA-01-14-0","PA-01-15-0","PA-01-16-0","PA-01-17-0","PA-01-18-0","PA-01-19-0","PA-01-20-0","PA-01-21-0","PA-01-22-0","PA-01-23-0","PA-01-24-0","PA-01-25-0","PA-01-26-0"]},{"p":"PA-02","u":["PA-02-01-0","PA-02-02-0","PA-02-03-0"]},{"p":"PA-03","u":["PA-03-01-0","PA-03-02-0","PA-03-03-0","PA-03-04-0","PA-03-05-0","PA-03-06-0","PA-03-07-0","PA-03-08-0","PA-03-09-0","PA-03-10-0","PA-03-11-0"]},{"p":"PA-04","u":["PA-04-01-0","PA-04-02-0","PA-04-03-0","PA-04-04-0","PA-04-05-0","PA-04-06-0","PA-04-07-0","PA-04-08-0","PA-04-09-0","PA-04-10-0","PA-04-11-0"]},{"p":"PA-05","u":["PA-05-01-0","PA-05-02-0","PA-05-03-0","PA-05-04-0","PA-05-05-0","PA-05-06-0","PA-05-07-0","PA-05-08-0","PA-05-09-0","PA-05-10-0","PA-05-11-0"]},{"p":"PA-07","u":["PA-07-01-0","PA-07-02-0","PA-07-03-0","PA-07-04-0","PA-07-05-0","PA-07-06-0","PA-07-07-0","PA-07-08-0","PA-07-09-0","PA-07-10-0","PA-07-11-0","PA-07-12-0","PA-07-13-0","PA-07-14-0","PA-07-15-0","PA-07-16-0","PA-07-17-0","PA-07-18-0","PA-07-19-0","PA-07-20-0","PA-07-21-0","PA-07-22-0"]},{"p":"PA-08","u":["PA-08-01-0","PA-08-02-0","PA-08-03-0","PA-08-04-0","PA-08-05-0","PA-08-06-0","PA-08-07-0","PA-08-08-0","PA-08-09-0","PA-08-10-0","PA-08-11-0","PA-08-12-0","PA-08-13-0","PA-08-14-0","PA-08-15-0","PA-08-16-0","PA-08-17-0","PA-08-18-0","PA-08-19-0","PA-08-20-0","PA-08-21-0","PA-08-22-0"]},{"p":"PA-09","u":["PA-09-01-0","PA-09-02-0","PA-09-03-0","PA-09-04-0","PA-09-05-0","PA-09-06-0","PA-09-07-0","PA-09-08-0","PA-09-09-0","PA-09-10-0","PA-09-11-0","PA-09-12-0","PA-09-13-0","PA-09-14-0","PA-09-15-0","PA-09-16-0","PA-09-17-0","PA-09-18-0","PA-09-19-0","PA-09-20-0","PA-09-21-0"]},{"p":"PA-10","u":["PA-10-01-0","PA-10-02-0","PA-10-03-0","PA-10-04-0","PA-10-05-0","PA-10-06-0","PA-10-07-0","PA-10-08-0","PA-10-09-0","PA-10-10-0","PA-10-11-0","PA-10-12-0","PA-10-13-0","PA-10-14-0","PA-10-15-0","PA-10-16-0","PA-10-17-0","PA-10-18-0","PA-10-19-0","PA-10-20-0","PA-10-21-0"]},{"p":"PA-11","u":["PA-11-01-0","PA-11-02-0","PA-11-03-0","PA-11-04-0","PA-11-05-0","PA-11-06-0","PA-11-07-0","PA-11-08-0","PA-11-09-0","PA-11-10-0","PA-11-11-0","PA-11-12-0","PA-11-13-0","PA-11-14-0","PA-11-15-0","PA-11-16-0","PA-11-17-0","PA-11-18-0","PA-11-19-0","PA-11-20-0","PA-11-21-0"]},{"p":"PA-12","u":["PA-12-01-0","PA-12-02-0","PA-12-03-0","PA-12-04-0","PA-12-05-0","PA-12-06-0"]},{"p":"PA-13","u":["PA-13-01-0","PA-13-02-0","PA-13-03-0","PA-13-04-0","PA-13-05-0","PA-13-06-0"]},{"p":"PA-14","u":["PA-14-01-0","PA-14-02-0","PA-14-03-0","PA-14-04-0","PA-14-05-0","PA-14-06-0"]},{"p":"PA-15","u":["PA-15-01-0","PA-15-02-0","PA-15-03-0","PA-15-04-0","PA-15-05-0","PA-15-06-0","PA-15-07-0"]},{"p":"PA-16","u":["PA-16-01-0","PA-16-02-0","PA-16-03-0","PA-16-04-0","PA-16-05-0","PA-16-06-0","PA-16-07-0"]},{"p":"PA-17","u":["PA-17-01-0","PA-17-02-0","PA-17-03-0","PA-17-04-0","PA-17-05-0","PA-17-06-0","PA-17-07-0"]},{"p":"PA-18","u":["PA-18-01-0","PA-18-02-0","PA-18-03-0","PA-18-04-0","PA-18-05-0","PA-18-06-0","PA-18-07-0"]},{"p":"PA-19","u":["PA-19-01-0","PA-19-02-0","PA-19-03-0","PA-19-04-0"]},{"p":"PA-20","u":["PA-20-01-0","PA-20-32-0"]},{"p":"PA-21","u":["PA-21-01-0","PA-21-02-0","PA-21-03-0","PA-21-04-0","PA-21-05-0","PA-21-06-0","PA-21-07-0","PA-21-08-0"]},{"p":"PA-22","u":["PA-22-01-0","PA-22-02-0","PA-22-03-0","PA-22-04-0","PA-22-05-0","PA-22-06-0","PA-22-07-0"]},{"p":"PA-23","u":["PA-23-01-0","PA-23-02-0","PA-23-03-0","PA-23-04-0","PA-23-05-0","PA-23-06-0"]},{"p":"PA-24","u":["PA-24-01-0","PA-24-02-0","PA-24-03-0","PA-24-04-0","PA-24-05-0","PA-24-06-0","PA-24-07-0"]},{"p":"PA-26","u":["PA-26-01-A","PA-26-01-B","PA-26-02-A","PA-26-02-B","PA-26-03-A","PA-26-03-B","PA-26-04-A","PA-26-04-B","PA-26-05-A","PA-26-05-B"]},{"p":"PA-27","u":["PA-27-01-A","PA-27-01-B","PA-27-02-A","PA-27-02-B","PA-27-03-A","PA-27-03-B","PA-27-04-A","PA-27-04-B","PA-27-05-A","PA-27-05-B"]},{"p":"PA-28","u":["PA-28-01-A","PA-28-01-B","PA-28-02-A","PA-28-02-B","PA-28-03-A","PA-28-03-B","PA-28-04-A","PA-28-04-B","PA-28-05-A","PA-28-05-B"]},{"p":"PA-29","u":["PA-29-01-A","PA-29-01-B","PA-29-02-A","PA-29-02-B","PA-29-03-A","PA-29-03-B","PA-29-04-A","PA-29-04-B","PA-29-05-A","PA-29-05-B"]},{"p":"PA-30","u":["PA-30-01-0","PA-30-02-0","PA-30-03-0"]}];
@@ -544,7 +578,8 @@ $('bkX').addEventListener('click',async()=>{
   const et=[['TBD sin etiqueta de producto (para AX)',$('tbdList').value],[],['Ubicaciones sin cartel / etiqueta de ubicación',$('cartN').textContent],['Ubicaciones sin pedestal',$('pedN').textContent]];
   const BI=[['id',...BF],...S.bit.map(x=>[x.id,...BF.map(k=>x[k]??'')])];
   const TK=['id','as','de','rp','det','fe','cre','ur','lim','est','cum','mot'],TA=[TK,...S.tar.map(t=>TK.map(k=>t[k]??''))];
-  await bajar('Respaldo Patio Tubexa '+hoyTxt()+'.xlsx',[['Resumen',res],['Bitácora',BI],['Tareas',TA],['Movimientos',mov],['Reubicación',reu],['Auditoría',aud],['Sin TBD',sin],['Etiquetas',et],['BBDD',bb],['Ubicaciones',ub],['Precios',pr],['Config',cf]]);
+  const RQ=[['json'],...S.req.map(r=>[JSON.stringify(r)])];
+  await bajar('Respaldo Patio Tubexa '+hoyTxt()+'.xlsx',[['Resumen',res],['Bitácora',BI],['Tareas',TA],['Requisiciones',RQ],['Movimientos',mov],['Reubicación',reu],['Auditoría',aud],['Sin TBD',sin],['Etiquetas',et],['BBDD',bb],['Ubicaciones',ub],['Precios',pr],['Config',cf]]);
   lsSet('ultimoRespaldo',hoyTxt());avisoRespaldo();resumen();});
 $('bkF').addEventListener('change',async ev=>{
   const f=ev.target.files[0];if(!f)return;const m=$('bkM');m.textContent='Leyendo respaldo…';
@@ -560,7 +595,8 @@ $('bkF').addEventListener('change',async ev=>{
     const cf={...S.cfg};for(const r of (hoja('Config')||[]).slice(1))if(r[0]!=='')cf[r[0]]=isNaN(Number(r[1]))?r[1]:Number(r[1]);
     for(const [fe,ls] of Object.entries(por))await S.db.doc('bbdd/'+fe).set({lines:ls});
     const pasillos=Object.entries(pas).map(([p,u])=>({p,u}));
-    const bi=hoja('Bitácora'),ta=hoja('Tareas');
+    const bi=hoja('Bitácora'),ta=hoja('Tareas'),rq=hoja('Requisiciones');
+    if(rq&&rq[0]&&rq[0][0]==='json'){S.req=rq.slice(1).filter(r=>r[0]).map(r=>JSON.parse(r[0]));await S.db.doc('requisiciones/lista').set({items:S.req});}
     if(bi&&bi[0]&&bi[0][0]==='id'){const H2=bi[0];S.bit=bi.slice(1).filter(r=>r[0]).map(r=>Object.fromEntries(H2.map((h,i)=>[h,String(r[i]??'')])));await S.db.doc('bitacora/lista').set({items:S.bit});}
     if(ta&&ta[0]&&ta[0][0]==='id'){const H2=ta[0];S.tar=ta.slice(1).filter(r=>r[0]).map(r=>Object.fromEntries(H2.map((h,i)=>[h,h==='ur'?Number(r[i]||0):String(r[i]??'')])));await S.db.doc('tareas/lista').set({items:S.tar});}
     await S.db.doc('ubicaciones/lista').set({pasillos});await S.db.doc('precios/diarios').set({map:pr});await S.db.doc('config/main').set(cf);
@@ -604,7 +640,7 @@ $('cfgS').addEventListener('click',async()=>{S.cfg={umbral:Number($('cfgU').valu
   try{await S.db.doc('config/main').set(S.cfg);$('cfgM').textContent='Guardado.';recalcular();}catch(e){$('cfgM').textContent='No se pudo guardar: '+(e.code||e);}});
 
 /* ---------- navegación y carga ---------- */
-const vistas=['resumen','inventario','movimientos','etiquetas','auditoria','sin-tbd','bitacora','tareas','maestro','cargar','proximos'];
+const vistas=['resumen','inventario','movimientos','etiquetas','auditoria','sin-tbd','bitacora','tareas','requisiciones','maestro','cargar','proximos'];
 /* ---------- BITÁCORA ---------- */
 S.bit=[];S.tar=[];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -700,6 +736,66 @@ $('t_x').addEventListener('click',()=>{const k=kpiTar();
   const K=[['Indicador','Valor'],['Cumplimiento a tiempo',k.pct==null?'':k.pct+'%'],['Tareas mías',k.tot],['Resueltas',k.cum],['Resueltas a tiempo',k.aT],['No se pudieron resolver',k.nr],['Vencidas sin resolver',k.venc],['No me corresponden (no cuentan)',k.noc],[],['Solicitante','Tareas','Cumplidas','A tiempo'],...Object.entries(por).map(([d,o])=>[d,o.n,o.c,o.a])];
   bajar('Tareas de patio '+hoyTxt()+'.xlsx',[['KPI',K],['Tareas',H]]);});
 
+/* ---------- REQUISICIONES LOG ---------- */
+S.req=[];let PLANT=null,jzP=null;
+const jszip=()=>jzP||(jzP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=()=>ok(window.JSZip);s.onerror=ko;document.head.appendChild(s);}));
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));return btoa(s);};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const IT0=()=>({cod:'',can:'',uni:'Unidad',desc:'',conf:'',tam:'',col:'',fn:'',pro:''});
+let RIT=[IT0()];
+async function reqInit(){
+  if(PLANT===null){try{const d=await S.db.doc('plantillas/log').get();PLANT=d.exists?d.data():false;}catch(e){PLANT=false;}}
+  $('r_pl').textContent=PLANT?'Plantilla cargada ('+PLANT.nombre+'). Llena los campos y genera el Excel.':'Primero sube la plantilla, abajo en "Plantilla".';
+  if(!$('r_fe').value)$('r_fe').value=hoyTxt();if(!$('r_num').value)$('r_num').value=sigLog();
+  pintaItems();histReq();cargarMae();}
+const sigLog=()=>Math.max(Number(S.cfg.log)||0,...S.req.map(r=>Number(r.num)+1));
+const RK=['cod','can','uni','desc','conf','tam','col','fn','pro'];
+function pintaItems(){$('r_it').innerHTML=RIT.map((it,i)=>'<tr><td>'+(i+1)+'</td>'+RK.map(k=>'<td><input data-i="'+i+'" data-k="'+k+'" value="'+esc(it[k])+'"'+(k==='cod'?' list="dl_cod"':'')+(k==='fn'?' type="date"':'')+(k==='can'?' type="number" step="any" style="width:90px"':'')+(k==='desc'?' style="min-width:260px"':'')+'></td>').join('')+'<td><button class="btn" data-rx="'+i+'">✕</button></td></tr>').join('');}
+$('r_it').addEventListener('input',ev=>{const e=ev.target.dataset;if(e.k==null)return;const it=RIT[+e.i];it[e.k]=ev.target.value;
+  if(e.k==='cod'&&MAE){const o=MAE.find(x=>cmp(x.cod)===cmp(it.cod));if(o){Object.assign(it,{desc:o.desc,conf:o.conf,tam:o.tam,col:o.ori});pintaItems();
+    const n=document.querySelector('#r_it input[data-i="'+e.i+'"][data-k="can"]');n&&n.focus();}}});
+$('r_it').addEventListener('click',ev=>{const i=ev.target.dataset.rx;if(i==null)return;RIT.splice(+i,1);if(!RIT.length)RIT.push(IT0());pintaItems();});
+$('r_add').addEventListener('click',()=>{if(RIT.length<20){RIT.push(IT0());pintaItems();}});
+$('r_cap').addEventListener('change',()=>$('r_docl').hidden=$('r_cap').value!=='SI');
+$('r_nu').addEventListener('click',()=>{RIT=[IT0()];['r_ti','r_lu','r_doc','r_ob','r_cr','r_fp','r_fen'].forEach(i=>$(i).value='');['r_ii','r_ie','r_cc','r_en'].forEach(i=>$(i).checked=false);$('r_fe').value=hoyTxt();$('r_num').value=sigLog();pintaItems();$('r_m').textContent='';});
+$('r_pf').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{const u8=new Uint8Array(await f.arrayBuffer());
+  const Z=await jszip(),z=await Z.loadAsync(u8);if(!z.file('xl/worksheets/sheet1.xml')){$('r_pm').textContent='No parece la plantilla de requisición.';return;}
+  PLANT={nombre:f.name,b64:b64(u8)};await S.db.doc('plantillas/log').set(PLANT);$('r_pm').textContent='Plantilla guardada.';reqInit();}catch(e){$('r_pm').textContent='No pude leer la plantilla: '+(e.message||e);}ev.target.value='';});
+const serial=f=>f?Math.round((new Date(f+'T00:00Z')-Date.UTC(1899,11,30))/864e5):'';
+const xesc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function ponCelda(x,ref,v){const re=new RegExp('<c r="'+ref+'"((?:\\s[a-z]+="[^"]*")*)\\s*(?:/>|>[\\s\\S]*?</c>)');const m=x.match(re);if(!m)return x;
+  const s=(m[1].match(/\ss="\d+"/)||[''])[0];
+  const nu=v===''||v==null?'<c r="'+ref+'"'+s+'/>':typeof v==='number'?'<c r="'+ref+'"'+s+'><v>'+v+'</v></c>':'<c r="'+ref+'"'+s+' t="inlineStr"><is><t xml:space="preserve">'+xesc(v)+'</t></is></c>';
+  return x.replace(re,nu);}
+function datosReq(){const g=i=>$(i).value.trim(),num=Number(g('r_num'));
+  return{num,fe:g('r_fe'),ti:g('r_ti').toUpperCase(),ar:g('r_ar'),rs:g('r_rs'),lu:g('r_lu'),tc:g('r_tc'),cap:g('r_cap'),doc:g('r_doc'),fp:g('r_fp'),fen:g('r_fen'),
+    ii:$('r_ii').checked,ie:$('r_ie').checked,cc:$('r_cc').checked,en:$('r_en').checked,ob:g('r_ob'),cr:g('r_cr'),items:RIT.filter(it=>it.desc||it.cod).map(it=>({...it}))};}
+async function excelReq(r){
+  const Z=await jszip(),z=await Z.loadAsync(unb64(PLANT.b64));let x=await z.file('xl/worksheets/sheet1.xml').async('string');
+  const C={E5:r.ar,B6:r.num,E6:r.rs,B8:serial(r.fe),E12:r.lu,O12:r.tc==='Nacional'?'x':'',O13:r.tc==='Importación'?'x':'',F14:r.ii?'x':'',G14:r.ie?'x':'',H14:serial(r.fp),J14:serial(r.fen),K14:r.cc?'x':'',L14:r.en?'x':'',
+    O14:r.cap==='SI'?'x':'',O16:r.cap==='NO'?'x':'',E56:r.cr};
+  if(r.cap==='SI'&&r.doc)C.M17=r.doc;
+  const ob=r.ob.split('\n').filter(Boolean);for(let i=0;i<5;i++)C['E'+(50+i)]=ob[i]||'';
+  for(let i=0;i<20;i++){const it=r.items[i]||IT0(),row=29+i,vacio=!r.items[i];
+    C['B'+row]=it.cod;C['C'+row]=it.can===''?'':Number(it.can);C['D'+row]=vacio?'':it.uni;C['E'+row]=it.desc;C['F'+row]=it.conf;C['G'+row]=it.tam;C['H'+row]=it.col;C['I'+row]=serial(it.fn);C['J'+row]=it.pro;}
+  for(const [k,v] of Object.entries(C))x=ponCelda(x,k,v);
+  x=x.replace(/(<c r="[A-Z]+\d+"[^>]*>)(<f>[^<]*<\/f>)<v>[^<]*<\/v>/g,'$1$2');
+  z.file('xl/worksheets/sheet1.xml',x);
+  let w=await z.file('xl/workbook.xml').async('string');w=/<calcPr/.test(w)?w.replace(/<calcPr([^>]*?)\/?>/,(m,a)=>'<calcPr'+a.replace(/\sfullCalcOnLoad="[^"]*"/,'')+' fullCalcOnLoad="1"/>'):w.replace('</workbook>','<calcPr fullCalcOnLoad="1"/></workbook>');z.file('xl/workbook.xml',w);
+  const out=await z.generateAsync({type:'uint8array',compression:'DEFLATE'});
+  const dl=await claude.use('downloads');await dl.save({filename:'LOG_'+r.num+(r.ti?' '+t0(r.ti):'')+'.xlsx',data:out});}
+$('r_go').addEventListener('click',async()=>{const m=$('r_m');if(!PLANT){m.textContent='Primero sube la plantilla.';return;}
+  const r=datosReq();if(!r.num){m.textContent='Falta el número.';return;}if(!r.items.length){m.textContent='Agrega al menos un ítem.';return;}
+  if(S.req.some(q=>Number(q.num)===r.num)&&!confirm('Ya existe la LOG '+r.num+'. ¿Reemplazarla?'))return;
+  try{m.textContent='Generando…';await excelReq(r);S.req=S.req.filter(q=>Number(q.num)!==r.num).concat([r]);await S.db.doc('requisiciones/lista').set({items:S.req});
+    if(r.num>=Number(S.cfg.log)){S.cfg.log=r.num+1;await S.db.doc('config/main').set(S.cfg);$('cfgL').value=S.cfg.log;}
+    m.textContent='LOG '+r.num+' generada. La próxima será la '+sigLog()+'.';histReq();}catch(e){m.textContent='No pude generar el Excel: '+(e.message||e);}});
+function histReq(){$('r_hi').innerHTML=S.req.slice().sort((a,b)=>b.num-a.num).map(r=>'<tr><td>LOG_'+r.num+'</td><td>'+fdm(r.fe)+'</td><td>'+esc(r.ti)+'</td><td class="n">'+r.items.length+'</td><td class="note">'+esc(r.items.map(i=>(i.can?i.can+' ':'')+i.desc).join(' · ').slice(0,140))+'</td><td style="white-space:nowrap"><button class="btn" data-rd="'+r.num+'">Descargar</button> <button class="btn" data-rc="'+r.num+'">Copiar como nueva</button></td></tr>').join('')||'<tr><td colspan="6">Aún no hay requisiciones.</td></tr>';}
+$('r_hi').addEventListener('click',async ev=>{const e=ev.target.dataset,r=S.req.find(q=>String(q.num)===(e.rd||e.rc));if(!r)return;
+  if(e.rd){if(PLANT)excelReq(r);return;}
+  $('r_num').value=sigLog();$('r_fe').value=hoyTxt();$('r_ti').value=r.ti;$('r_ar').value=r.ar;$('r_rs').value=r.rs;$('r_lu').value=r.lu;$('r_tc').value=r.tc;$('r_cap').value=r.cap;$('r_doc').value=r.doc;$('r_ob').value=r.ob;$('r_cr').value=r.cr;
+  ['ii','ie','cc','en'].forEach(k=>$('r_'+k).checked=!!r[k]);RIT=r.items.map(i=>({...i}));pintaItems();$('r_num').scrollIntoView({block:'center'});});
+
 /* ---------- MAESTRO ---------- */
 const MCOL=['tbd','cod','desc','conf','tam','ori','sec','pulg','mm','esp','norma','proc','acab','ext'];
 const MHDR={'Código de barras (TBD)':'tbd','Código de artículo':'cod','Nombre del artículo':'desc','Configuración':'conf','Tamaño':'tam','Color / Origen':'ori','Sección':'sec','Diámetro (pulg)':'pulg','Diámetro (mm)':'mm','Espesor':'esp','Norma':'norma','Proceso':'proc','Acabado':'acab','Extremos':'ext'};
@@ -735,6 +831,7 @@ async function cargarMae(){
     $('maeInfo').textContent=MAE.length.toLocaleString('es-CL')+' artículos · cargado el '+MAE_INFO.fecha+' desde "'+MAE_INFO.archivo+'". Escribe en uno o varios buscadores: se combinan.';
     const ps=[...new Set(MAE.map(o=>String(o.cod).slice(0,3).toUpperCase()).filter(x=>/^\d\d[A-Z]$/.test(x)))].sort();$('dl_pre').innerHTML=ps.map(p=>'<option>'+p+'</option>').join('');
     const ds=[...new Set(MAE.map(o=>o.pulg).filter(Boolean))].sort((a,b)=>pulgNum(a)-pulgNum(b));$('dl_dia').innerHTML=ds.map(p=>'<option>'+esc(p)+'</option>').join('');
+    $('dl_cod').innerHTML=[...new Set(MAE.map(o=>o.cod).filter(c=>/^\d\d[A-Z]\d/i.test(c)))].slice(0,8000).map(c=>'<option>'+esc(c)+'</option>').join('');
     buscarMae();}catch(e){$('maeInfo').textContent='No pude leer el maestro: '+(e.message||e);}}
 /* sinónimos */
 const SIN_TIPO={SAMLES:'SEAMLESS',SAMLESS:'SEAMLESS',SEAMLES:'SEAMLESS',SMLS:'SEAMLESS',SINCOSTURA:'SEAMLESS',RW:'ERW',R65:'ISO65',ISO:'ISO65'};
@@ -789,7 +886,7 @@ $('maeF').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)
 
 function ruta(){const v=vistas.includes(location.hash.slice(1))?location.hash.slice(1):'resumen';
   for(const s of vistas)$(s).hidden=s!==v;for(const a of $('nav').children)a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v);
-  if(v==='maestro'&&S.db)cargarMae();}
+  if(v==='maestro'&&S.db)cargarMae();if(v==='requisiciones'&&S.db)reqInit();}
 addEventListener('hashchange',ruta);ruta();
 
 (async()=>{
@@ -797,14 +894,14 @@ addEventListener('hashchange',ruta);ruta();
   const db=await claude.use('db');S.db=db;
   if(!db){clearTimeout(t);alertar('Sin acceso a los datos guardados en esta vista.');return;}
   try{
-    const [b,u,p,c,bi,ta]=await Promise.all([db.collection('bbdd').get(),db.doc('ubicaciones/lista').get(),db.doc('precios/diarios').get(),db.doc('config/main').get(),db.doc('bitacora/lista').get(),db.doc('tareas/lista').get()]);
-    S.bit=bi.exists?(bi.data().items||[]):[];S.tar=ta.exists?(ta.data().items||[]):[];
+    const [b,u,p,c,bi,ta,rq]=await Promise.all([db.collection('bbdd').get(),db.doc('ubicaciones/lista').get(),db.doc('precios/diarios').get(),db.doc('config/main').get(),db.doc('bitacora/lista').get(),db.doc('tareas/lista').get(),db.doc('requisiciones/lista').get()]);
+    S.bit=bi.exists?(bi.data().items||[]):[];S.tar=ta.exists?(ta.data().items||[]):[];S.req=rq.exists?(rq.data().items||[]):[];
     clearTimeout(t);
     S.lines=b.docs.flatMap(d=>(d.data().lines||[]).map(L=>({...L,f:d.id})));
     S.ubic=u.exists?(u.data().pasillos||[]):UBIC_DEF;if(!u.exists&&claude.local)db.doc('ubicaciones/lista').set({pasillos:UBIC_DEF});S.precios=p.exists?(p.data().map||{}):{};if(c.exists)S.cfg={...S.cfg,...c.data()};
     $('cfgU').value=S.cfg.umbral;$('cfgL').value=S.cfg.log;
     const fs=b.docs.map(d=>d.id).sort();alertar(S.lines.length+' líneas · último inventario '+(fs.at(-1)||'–'));
-    avisoRespaldo();recalcular();if(location.hash==='#maestro')cargarMae();
+    avisoRespaldo();recalcular();if(location.hash==='#maestro')cargarMae();if(location.hash==='#requisiciones')reqInit();
   }catch(e){clearTimeout(t);alertar('No se pudieron cargar los datos: '+(e.code||e.message||e));}
 })();
 }
