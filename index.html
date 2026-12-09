@@ -128,9 +128,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <section id="movimientos" class="band" hidden>
 <h2>Movimientos sugeridos</h2>
 <p class="note">Por cada TBD y almacén, cruza ubicaciones donde el sistema tiene de más con las que tienen de menos. Prefiere destinos del pasillo que corresponde. Lote PI→PI.</p>
-<div class="box" style="padding:12px;margin-top:8px"><b>Diarios de transferencia ya hechos</b>
-<p class="note" style="margin:4px 0">Sube los diarios de transferencia exportados de AX. Lo que ya se transfirió no se vuelve a sugerir (ni en movimientos ni en reubicación).</p>
-<div class="row"><label class="btn" style="display:inline-flex;align-items:center">Cargar diarios (Excel)<input type="file" id="diaF" accept=".xlsx,.xls,.csv" multiple hidden></label><button class="btn" id="diaB">Borrar diarios cargados</button><span class="note" id="diaN"></span></div></div>
+<p class="note" style="margin:6px 0 0">Lo que ya está en la hoja <b>DIARIOS</b> de tu Excel general no se vuelve a sugerir. <span id="diaN"></span></p>
 <div class="row" style="margin:12px 0"><button class="btn pri" id="movX">Descargar Excel para diario</button><span class="note" id="movN"></span></div>
 <div class="scroll"><table><thead><tr><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>Lote</th><th>Almacén</th><th>Desde</th><th>Hasta</th><th class="n">Cantidad (ML)</th></tr></thead><tbody id="movB"></tbody></table></div>
 <div class="box"><h3 style="font-size:18px">No se compensan: diferencia real (va a auditoría)</h3><div class="scroll"><table><thead><tr><th>TBD</th><th>Almacén</th><th>Ubicación</th><th class="n">Diferencia (ML)</th></tr></thead><tbody id="movR"></tbody></table></div></div>
@@ -174,7 +172,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 
 <section id="cargar" class="band" hidden>
 <h2>Cargar el Excel del día</h2>
-<p>Sube tu libro "planilla carbono patio". La app lee la hoja <b>BBDD</b>, revisa que los cálculos coincidan y agrega solo las líneas nuevas.</p>
+<p>Sube tu libro "planilla carbono patio". La app lee la hoja <b>BBDD</b> (inventario, etiquetas, sin TBD), revisa que los cálculos coincidan y agrega solo las líneas nuevas. De la hoja <b>DIARIOS</b> toma los movimientos ya hechos y el precio de coste.</p>
 <div class="row"><input type="file" id="file" accept=".xlsx,.xlsm,.xls"><button class="btn pri" id="addBtn" disabled>Agregar líneas nuevas</button></div>
 <div id="prev" class="box" hidden></div>
 <div class="box"><h3 style="font-size:18px">Respaldo</h3>
@@ -456,12 +454,13 @@ function leeDiario(a,nombre){const h=a.findIndex(r=>r.some(x=>DH.some(([re,k])=>
     if(!o.cod||!o.de||!o.a)continue;let fe=o.fe;if(fe instanceof Date)fe=fe.toISOString().slice(0,10);else if(fe){const m=String(fe).match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/);fe=m?(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):/^\d{4}-\d{2}-\d{2}/.test(fe)?String(fe).slice(0,10):'';}
     out.push({cod:String(o.cod).trim(),conf:String(o.conf||'').trim(),tam:String(o.tam||'').trim(),de:nU(o.de),a:nU(o.a),alm:String(o.alm||'').trim(),q:Math.abs(Number(String(o.q).replace(/\.(?=\d{3}\b)/g,'').replace(',','.'))||0),fe:fe||'',num:String(o.num||nombre||'').trim()});}
   return out;}
+const esGuion=t=>/^[-–—_‐]+$/.test(String(t??'').trim());
 function calcFuera(){
   FUERA=[];FU={};FHECHO=[];const VA=VAC();resetDiario();
   const lista=[...new Set(S.ubic.flatMap(p=>p.u))].sort();
   const libres=lista.filter(u=>UB[u]&&UB[u].e===2&&!esPulmon(u)&&!VA.has(u)),usadas=new Set();
   for(const L of LAST){
-    if(nz(L.tbd)||L.tbd==='-'||Number(L.fis||0)===0)continue;
+    if(nz(L.tbd)||esGuion(L.tbd)||Number(L.fis||0)===0)continue;
     const vac=VA.has(String(L.ubi).toUpperCase());let ok=pasillosOk(L);
     if(!vac&&(!ok||ok.includes(pasilloDe(L.ubi))||esPulmon(L.ubi)))continue;
     if(vac&&!ok){ok=[...new Set(lista.map(pasilloDe))].filter(p=>p!==pasilloDe(L.ubi)&&!esPulmon(p+'-01-0'));ok.lbl='Cualquier pasillo';}
@@ -550,7 +549,7 @@ $('fLimpiar').addEventListener('click',()=>{['fPas','fEst','fJor','fAno','fMes',
 
 let MHECHO=[],MOV=[];
 function movimientos(){
-  const g={};for(const L of LAST){if(nz(L.tbd)||L.tbd==='-'||L.dif==null||L.dif===0)continue;(g[L.tbd]||(g[L.tbd]=[])).push(L);}
+  const g={};for(const L of LAST){if(nz(L.tbd)||esGuion(L.tbd)||L.dif==null||L.dif===0)continue;(g[L.tbd]||(g[L.tbd]=[])).push(L);}
   MOV=[];const real=[],entre=[],fuera=[];
   for(const [tbd,ls] of Object.entries(g)){
     const porAlm={};for(const L of ls)(porAlm[L.alm]||(porAlm[L.alm]=[])).push(L);
@@ -580,7 +579,7 @@ function movimientos(){
 }
 
 function etiquetas(){
-  const t={};for(const L of LAST){if(Number(L.EP)!==1||nz(L.tbd)||L.tbd==='-')continue;const o=t[L.tbd]||(t[L.tbd]={desc:L.desc,u:[]});o.u.push(L.ubi);}
+  const t={};for(const L of LAST){if(Number(L.EP)!==1||nz(L.tbd)||esGuion(L.tbd))continue;const o=t[L.tbd]||(t[L.tbd]={desc:L.desc,u:[]});o.u.push(L.ubi);}
   const ks=Object.keys(t).sort();$('tbdList').value=ks.join(', ');$('tbdN').textContent=ks.length+' TBD · '+ks.reduce((a,k)=>a+t[k].u.length,0)+' etiquetas';
   $('tbdB').innerHTML=ks.map(k=>'<tr><td>'+esc(k)+'</td><td>'+esc(t[k].desc)+'</td><td class="n">'+t[k].u.length+'</td><td>'+esc(t[k].u.join(', '))+'</td></tr>').join('');
   const cart=[...new Set(LAST.filter(L=>Number(L.C)===1||Number(L.EU)===1).map(L=>L.ubi))].sort(),ped=[...new Set(LAST.filter(L=>Number(L.P)===1).map(L=>L.ubi))].sort();
@@ -601,7 +600,7 @@ function auditoria(){
 
 let SIN=[];
 function sinTbd(){
-  const rows=S.lines.filter(L=>L.tbd==='-').map(L=>{const later=S.lines.find(M=>M.ubi===L.ubi&&M.cod===L.cod&&M.f>L.f&&!nz(M.tbd)&&M.tbd!=='-');return{L,later};});
+  const rows=S.lines.filter(L=>esGuion(L.tbd)).map(L=>{const later=S.lines.find(M=>M.ubi===L.ubi&&M.cod===L.cod&&M.f>L.f&&!nz(M.tbd)&&!esGuion(M.tbd));return{L,later};});
   SIN=rows.filter(r=>!r.later).map(r=>r.L);$('sinN').textContent=SIN.length+' pendientes de TBD';$('sinX').disabled=!SIN.length;
   $('sinB').innerHTML=rows.map(({L,later})=>'<tr><td>'+esc(L.f)+'</td><td>'+esc(L.ubi)+'</td><td>'+esc(L.cod)+'</td><td>'+esc(L.desc)+'</td><td>'+esc(L.conf)+'</td><td>'+esc(L.tam)+'</td><td>'+esc(L.ori)+'</td><td class="n">'+fmt(L.fis)+'</td><td>'+(later?'TBD asignado: '+esc(later.tbd):'Pendiente de TBD')+'</td></tr>').join('')||'<tr><td colspan="9">No hay materiales sin TBD.</td></tr>';
 }
@@ -617,14 +616,6 @@ async function bajar(nombre,hojas){
 }
 function alertar(t){$('estadoCarga').textContent=t;}
 const hoyTxt=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
-$('diaF').addEventListener('change',async ev=>{const fs=[...ev.target.files];if(!fs.length)return;let n=0;
-  try{const X=await xlsx();for(const f of fs){const wb=X.read(await f.arrayBuffer(),{cellDates:true});
-      for(const sn of wb.SheetNames){const ls=leeDiario(X.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true}),f.name.replace(/\.\w+$/,''));
-        for(const d of ls){const k=[d.num,d.cod,d.conf,d.de,d.a,d.q,d.fe].join('|');if(!S.dia.some(x=>[x.num,x.cod,x.conf,x.de,x.a,x.q,x.fe].join('|')===k)){S.dia.push(d);n++;}}}}
-    await S.db.doc('diarios/lista').set({items:S.dia});$('diaN').textContent=n+' líneas nuevas de diario.';recalcular();
-    if(!n)$('diaN').textContent='No encontré líneas nuevas. Revisa que el Excel tenga Código de artículo, ubicación desde y hasta, y cantidad.';}
-  catch(e){$('diaN').textContent='No pude leer el diario: '+(e.message||e);}ev.target.value='';});
-$('diaB').addEventListener('click',async()=>{if(!S.dia.length||!confirm('¿Borrar los '+S.dia.length+' movimientos de diario cargados?'))return;S.dia=[];await S.db.doc('diarios/lista').set({items:[]});recalcular();});
 $('movX').addEventListener('click',()=>bajar('Movimientos sugeridos '+hoyTxt()+'.xlsx',[['Movimientos',[['Código de artículo','Describir artículos','Desde la configuración','Tamaño','Colores','Desde número de lote','Hasta número de lote','Desde el almacén','Hasta almacén','De ubicación','A ubicación','Cantidad'],...MOV.map(m=>[m.cod,m.desc,m.conf,m.tam,m.ori,'PI','PI',m.alm,m.alm,m.de,m.a,m.q])]]]));
 $('audX').addEventListener('click',()=>{
   const H=['Ubicación','TBD','Código','Descripción','Configuración','Tamaño','Color','Almacén','Stock AX','Contado','Diferencia (ML)','Precio ML','Diferencia ($)'];
@@ -717,15 +708,25 @@ $('file').addEventListener('change',async ev=>{
       for(const k in L)if(L[k]===undefined||L[k]==='')delete L[k];
       const pe=num(val(r,'Ponderación'));const mio=estadoLinea(L);if(pe!==undefined&&pe!==mio&&!(pe===1&&mio===3))dif.push({L,pe,mio});
       if(have.has(key(L)))rep++;else{nuevas.push(L);have.add(key(L));}}
-    S.pending=nuevas;$('addBtn').disabled=!nuevas.length;
-    pv.innerHTML='<p><b>'+nuevas.length+'</b> líneas nuevas · '+rep+' ya estaban en la app.</p>'+(dif.length?'<p><b>'+dif.length+'</b> líneas donde la ponderación del Excel no coincide con la regla:</p><div class="scroll"><table><tr><th>Fecha</th><th>Ubicación</th><th>TBD</th><th class="n">Excel</th><th class="n">App</th></tr>'+dif.slice(0,50).map(d=>'<tr><td>'+esc(d.L.f)+'</td><td>'+esc(d.L.ubi)+'</td><td>'+esc(d.L.tbd)+'</td><td class="n">'+esc(d.pe)+'</td><td class="n">'+esc(d.mio)+'</td></tr>').join('')+'</table></div>':'<p>Los cálculos del Excel coinciden con las reglas.</p>');
+    const wd=wb.Sheets['DIARIOS']||wb.Sheets[wb.SheetNames.find(n=>/^diarios?$/i.test(n.trim()))];let dn=[],pr={};
+    if(wd){const ad=X.utils.sheet_to_json(wd,{header:1,defval:'',raw:true}),hk=new Set(S.dia.map(d=>[d.num,d.cod,d.conf,d.de,d.a,d.q,d.fe].join('|')));
+      for(const d of leeDiario(ad,'')){const k=[d.num,d.cod,d.conf,d.de,d.a,d.q,d.fe].join('|');if(!hk.has(k)){hk.add(k);dn.push(d);}}
+      const hd=ad.findIndex(r=>r.some(x=>String(x).trim()==='Precio de coste'));if(hd>=0){const H2=ad[hd].map(x=>String(x).trim()),ic=H2.indexOf('Código de artículo'),ip=H2.indexOf('Precio de coste');
+        for(const r of ad.slice(hd+1)){const cd=String(r[ic]||'').trim(),v=Number(r[ip]);if(cd&&v>0)pr[cd]=v;}}}
+    S.pendDia=dn;S.pendPr=pr;
+    S.pending=nuevas;$('addBtn').disabled=!nuevas.length&&!dn.length&&!Object.keys(pr).some(k=>S.precios[k]!==pr[k]);
+    pv.innerHTML='<p><b>'+nuevas.length+'</b> líneas nuevas · '+rep+' ya estaban en la app.</p>'+(wd?'<p>Hoja DIARIOS: <b>'+dn.length+'</b> movimientos de diario nuevos · '+Object.keys(pr).length+' precios de coste.</p>':'<p class="note">El libro no tiene hoja DIARIOS: no se actualizan los movimientos hechos.</p>')+(dif.length?'<p><b>'+dif.length+'</b> líneas donde la ponderación del Excel no coincide con la regla:</p><div class="scroll"><table><tr><th>Fecha</th><th>Ubicación</th><th>TBD</th><th class="n">Excel</th><th class="n">App</th></tr>'+dif.slice(0,50).map(d=>'<tr><td>'+esc(d.L.f)+'</td><td>'+esc(d.L.ubi)+'</td><td>'+esc(d.L.tbd)+'</td><td class="n">'+esc(d.pe)+'</td><td class="n">'+esc(d.mio)+'</td></tr>').join('')+'</table></div>':'<p>Los cálculos del Excel coinciden con las reglas.</p>');
   }catch(e){pv.textContent='No pude leer el archivo: '+(e.message||e);}
 });
 $('addBtn').addEventListener('click',async()=>{
-  if(!S.pending?.length)return;$('addBtn').disabled=true;const por={};for(const L of S.pending)(por[L.f]||(por[L.f]=[])).push(L);
+  if(!S.pending?.length&&!S.pendDia?.length&&!S.pendPr)return;
+  try{if(S.pendDia?.length){S.dia.push(...S.pendDia);await S.db.doc('diarios/lista').set({items:S.dia});}
+    if(S.pendPr&&Object.keys(S.pendPr).length){S.precios={...S.precios,...S.pendPr};await S.db.doc('precios/diarios').set({map:S.precios});}}catch(e){$('prev').textContent='No se pudo guardar diarios: '+(e.message||e);return;}
+  const nd=S.pendDia?.length||0;S.pendDia=null;S.pendPr=null;
+  if(!S.pending?.length){$('prev').innerHTML='<p>Se agregaron <b>'+nd+'</b> movimientos de diario.</p>';$('addBtn').disabled=true;recalcular();return;}$('addBtn').disabled=true;const por={};for(const L of S.pending)(por[L.f]||(por[L.f]=[])).push(L);
   try{for(const [f,ls] of Object.entries(por)){const ref=S.db.doc('bbdd/'+f),snap=await ref.get();const prev=snap.exists?(snap.data().lines||[]):[];
       await ref.set({lines:[...prev,...ls.map(({f,...r})=>r)]});}
-    S.lines.push(...S.pending);$('prev').innerHTML='<p>Se agregaron <b>'+S.pending.length+'</b> líneas.</p>';S.pending=null;recalcular();
+    S.lines.push(...S.pending);$('prev').innerHTML='<p>Se agregaron <b>'+S.pending.length+'</b> líneas'+(nd?' y <b>'+nd+'</b> movimientos de diario':'')+'.</p>';S.pending=null;recalcular();
   }catch(e){$('prev').textContent='No se pudo guardar: '+(e.code||e.message||e);}
 });
 $('cfgS').addEventListener('click',async()=>{S.cfg={...S.cfg,umbral:Number($('cfgU').value)||12,log:Number($('cfgL').value)||S.cfg.log,vaciar:$('cfgV').value.toUpperCase().split(/[\s,;]+/).filter(Boolean)};
