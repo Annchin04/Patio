@@ -166,6 +166,30 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div class="box" style="margin:0"><h3 style="font-size:18px">Por diámetro</h3><table><tbody id="audD"></tbody></table></div>
 <div class="box" style="margin:0"><h3 style="font-size:18px">Por código</h3><div class="scroll" style="max-height:320px"><table><tbody id="audC"></tbody></table></div></div>
 </div>
+<div class="box" style="margin-top:22px;padding:14px" id="ia">
+<h2 style="margin-top:0">Inventario de auditoría</h2>
+<p class="note">1) Arma la lista de materiales que van a auditar (con el buscador o subiendo el Excel de auditoría). 2) Sube el disponible de AX de esos códigos. 3) A medida que cargas los conteos en <b>Cargar Excel</b>, la app compara, <b>por material y en total</b> (todas sus ubicaciones juntas), lo que hay en AX contra lo contado. Primero aparecen los faltantes con más dinero.</p>
+<div class="row" style="margin:8px 0"><label class="note">Conteos desde <input type="date" id="ia_f0"></label>
+<label class="btn" style="display:inline-flex;align-items:center">Subir Excel de auditoría<input type="file" id="ia_xa" accept=".xlsx,.xls,.csv" hidden></label>
+<label class="btn" style="display:inline-flex;align-items:center">Subir disponible AX<input type="file" id="ia_xd" accept=".xlsx,.xls,.csv" hidden></label>
+<button class="btn" id="ia_clr">Vaciar lista</button><span class="note" id="ia_m"></span></div>
+<details class="box" style="padding:10px" id="ia_bd"><summary>Agregar materiales con el buscador</summary>
+<div class="mgrid" style="margin-top:8px">
+<label>Tipo (A53, A106, ISO 65, ERW, seamless…)<input id="a_tipo"></label>
+<label>Diámetro<input id="a_dia" placeholder='6, 6", 168,3 mm'></label>
+<label>Espesor (mm o SCH)<input id="a_esp" placeholder="9,53"></label>
+<label>Largo (m)<input id="a_lar" placeholder="6"></label>
+<label>Origen / color<input id="a_ori" placeholder="CCH (China)…"></label>
+<label>Negro / galvanizado / sin laca<input id="a_conf" list="dl_conf"></label>
+<label>Punta<input id="a_pun" list="dl_pun"></label>
+<label>Código, TBD o texto<input id="a_txt"></label>
+</div>
+<div class="scroll" style="max-height:40vh;margin-top:8px"><table><thead><tr><th></th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th class="n">kg/m</th></tr></thead><tbody id="a_res"></tbody></table></div></details>
+<div class="kpis" id="ia_kpi" style="margin-top:12px"></div>
+<div class="row" style="margin:8px 0"><select id="ia_fe"><option value="">Todos</option><option value="F">Faltan</option><option value="S">Sobran</option><option value="C">Cuadran</option><option value="P">Con ubicaciones sin contar</option></select>
+<button class="btn pri" id="ia_x">Descargar inventario de auditoría (Excel)</button></div>
+<div class="scroll" style="max-height:70vh"><table><thead><tr><th>Estado</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>TBD</th><th class="n">AX total</th><th class="n">Contado total</th><th class="n">Diferencia ML</th><th class="n">$ diferencia</th><th class="n">Ubicaciones contadas</th><th></th></tr></thead><tbody id="ia_tb"></tbody></table></div>
+</div>
 </section>
 
 <section id="sin-tbd" class="band" hidden>
@@ -526,7 +550,7 @@ function calcFuera(){
   }
   FUERA.sort((a,b)=>a.L.ubi<b.L.ubi?-1:1);DUSO_F={...DUSO};
 }
-function render(){resumen();inventario();movimientos();etiquetas();auditoria();sinTbd();bitacora();tareas();}
+function render(){resumen();inventario();movimientos();etiquetas();auditoria();sinTbd();bitacora();tareas();auditoriaInv();}
 
 function resumen(){
   const lista=S.ubic.flatMap(p=>p.u),total=lista.length||291;
@@ -709,9 +733,9 @@ $('bkX').addEventListener('click',async()=>{
   const et=[['TBD sin etiqueta de producto (para AX)',$('tbdList').value],[],['Ubicaciones sin cartel / etiqueta de ubicación',$('cartN').textContent],['Ubicaciones sin pedestal',$('pedN').textContent]];
   const BI=[['id',...BF],...S.bit.map(x=>[x.id,...BF.map(k=>x[k]??'')])];
   const TK=['id','as','de','rp','det','fe','cre','ur','lim','est','cum','mot'],TA=[TK,...S.tar.map(t=>TK.map(k=>t[k]??''))];
-  const GA=[['json'],[JSON.stringify(S.gan)]];
+  const GA=[['json'],[JSON.stringify(S.gan)]],AU=[['json'],[JSON.stringify(S.aud)]];
   const RQ=[['json'],...S.req.map(r=>[JSON.stringify(r)])],IM=[['json'],...S.imp.map(r=>[JSON.stringify(r)])],DI=[['json'],...S.dia.map(r=>[JSON.stringify(r)])];
-  await bajar('Respaldo Patio Tubexa '+hoyTxt()+'.xlsx',[['Resumen',res],['Bitácora',BI],['Tareas',TA],['Requisiciones',RQ],['Importaciones',IM],['Cronograma',GA],['Diarios',DI],['Movimientos',mov],['Reubicación',reu],['Auditoría',aud],['Sin TBD',sin],['Etiquetas',et],['BBDD',bb],['Ubicaciones',ub],['Precios',pr],['Config',cf]]);
+  await bajar('Respaldo Patio Tubexa '+hoyTxt()+'.xlsx',[['Resumen',res],['Bitácora',BI],['Tareas',TA],['Requisiciones',RQ],['Importaciones',IM],['Cronograma',GA],['AuditoriaInv',AU],['Diarios',DI],['Movimientos',mov],['Reubicación',reu],['Auditoría',aud],['Sin TBD',sin],['Etiquetas',et],['BBDD',bb],['Ubicaciones',ub],['Precios',pr],['Config',cf]]);
   lsSet('ultimoRespaldo',hoyTxt());avisoRespaldo();resumen();});
 $('bkF').addEventListener('change',async ev=>{
   const f=ev.target.files[0];if(!f)return;const m=$('bkM');m.textContent='Leyendo respaldo…';
@@ -727,8 +751,9 @@ $('bkF').addEventListener('change',async ev=>{
     const cf={...S.cfg};for(const r of (hoja('Config')||[]).slice(1))if(r[0]!=='')cf[r[0]]=isNaN(Number(r[1]))?r[1]:Number(r[1]);
     for(const [fe,ls] of Object.entries(por))await S.db.doc('bbdd/'+fe).set({lines:ls});
     const pasillos=Object.entries(pas).map(([p,u])=>({p,u}));
-    const bi=hoja('Bitácora'),ta=hoja('Tareas'),rq=hoja('Requisiciones'),imh=hoja('Importaciones'),gah=hoja('Cronograma'),dih=hoja('Diarios');
+    const bi=hoja('Bitácora'),ta=hoja('Tareas'),rq=hoja('Requisiciones'),imh=hoja('Importaciones'),gah=hoja('Cronograma'),auh=hoja('AuditoriaInv'),dih=hoja('Diarios');
     if(dih&&dih[0]&&dih[0][0]==='json'){S.dia=dih.slice(1).filter(r=>r[0]).map(r=>JSON.parse(r[0]));await S.db.doc('diarios/lista').set({items:S.dia});}
+    if(auh&&auh[0]&&auh[0][0]==='json'&&auh[1]){S.aud=JSON.parse(auh[1][0]);await S.db.doc('auditoria/inventario').set(S.aud);}
     if(gah&&gah[0]&&gah[0][0]==='json'&&gah[1]){S.gan=JSON.parse(gah[1][0]);await S.db.doc('gantt/plan').set(S.gan);}
     if(imh&&imh[0]&&imh[0][0]==='json'){S.imp=imh.slice(1).filter(r=>r[0]).map(r=>JSON.parse(r[0]));await S.db.doc('importaciones/lista').set({items:S.imp});}
     if(rq&&rq[0]&&rq[0][0]==='json'){S.req=rq.slice(1).filter(r=>r[0]).map(r=>JSON.parse(r[0]));await S.db.doc('requisiciones/lista').set({items:S.req});}
@@ -958,6 +983,15 @@ async function impInit(){
   $('i_pm').textContent=PLANT_RP?'Plantilla cargada ('+PLANT_RP.nombre+').':'Aún no hay plantilla: el RP-0024 se descargará con formato simple.';
   $('i_sel').innerHTML='<option value="">— Elige una importación —</option>'+S.imp.slice().reverse().map(im=>'<option value="'+im.id+'">'+esc(im.pc+' · '+im.prov+' · '+estImp(im))+'</option>').join('');
   if(IMP)$('i_sel').value=IMP.id;pintaImp();cargarMae();}
+const kgmL=l=>{if(!MAE)return null;const c=cmp(l.cod),o=MAE.find(x=>cmp(x.cod)===c&&cmp(x.conf)===cmp(l.conf)&&x.kgm!=null)||MAE.find(x=>cmp(x.cod)===c&&x.kgm!=null);return o?o.kgm:null;};
+const tonL=(l,ml)=>{const k=kgmL(l);return k==null||String(l.umb||'ML').toUpperCase()!=='ML'?null:ml*k/1000;};
+function avisoDes(im,i,ubi){if(!ubi)return'';const l=im.lin[i],w=[];const ok=pasillosOk({desc:l.desc,alm:l.alm,cod:l.cod,conf:l.conf});
+  if(ok&&!ok.includes(pasilloDe(ubi))&&!esPulmon(ubi))w.push('fuera de su pasillo (va en '+rango(ok)+')');
+  if(VAC().has(ubi))w.push('ubicación a vaciar');
+  const cods=new Set(LAST.filter(L=>L.ubi===ubi&&Number(L.fis||0)>0&&!nz(L.cod)).map(L=>cmp(L.cod)));
+  im.lin.forEach((x,j)=>{if((x.des||[]).some(d=>d.ubi===ubi))cods.add(cmp(x.cod));});cods.add(cmp(l.cod));
+  if(cods.size>2)w.push('quedaría con '+cods.size+' códigos (máximo 2)');
+  return w.length?'<div class="note" style="color:var(--red)">⚠ '+w.join(' · ')+'</div>':'';}
 function pintaLista(){const q=cmp($('i_q').value),fe=$('i_fe2').value,cols=[...new Set(S.imp.flatMap(im=>Object.keys(im.info||{})))].slice(0,8);
   $('i_alln').textContent=S.imp.length;
   $('i_allh').innerHTML='<tr><th>PC</th><th>Proveedor</th>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'<th>Estado</th><th></th></tr>';
@@ -984,11 +1018,12 @@ function pintaImp(){pintaLista();$('i_form').hidden=!IMP;$('i_cam').hidden=!IMP|
   $('i_li').innerHTML=IMP.lin.map((l,i)=>{const r=recLinea(IMP,i),d=r-Number(l.q||0),p=l.q?Math.round(r/l.q*100):0;
     return '<tr><td>'+(i+1)+'</td>'+['cod','desc','conf','tam','col','umb','alm'].map(k=>'<td><input data-li="'+i+'" data-k="'+k+'" value="'+esc(l[k])+'"'+(k==='desc'?' style="min-width:240px"':k==='cod'?' list="dl_cod"':' style="width:'+(k==='umb'||k==='alm'?70:110)+'px"')+'></td>').join('')+
     '<td class="n"><input data-li="'+i+'" data-k="q" type="number" step="any" value="'+esc(l.q)+'" style="width:90px"></td><td class="n">'+fmt(r)+'</td><td class="n" style="color:'+(d?'var(--red)':'inherit')+'">'+fmt(d)+'</td><td class="n">'+p+'%</td><td class="note">'+esc(ubiLinea(IMP,i))+'<br><button class="btn" data-dadd="'+i+'">+ Ubicación</button></td><td><input data-li="'+i+'" data-k="obs" value="'+esc(l.obs||'')+'"></td><td><button class="btn" data-lx="'+i+'">✕</button></td></tr>'+
-    (l.des||[]).map((d2,j)=>'<tr class="sub"><td></td><td colspan="7" class="note" style="text-align:right">↳ fila '+(j+1)+' de '+l.des.length+'</td><td class="n"><input data-di="'+i+'" data-dj="'+j+'" data-k="q" type="number" step="any" value="'+esc(d2.q)+'" style="width:90px"></td><td class="n">'+fmt(recUbi(IMP,i,d2.ubi))+'</td><td></td><td></td><td><input data-di="'+i+'" data-dj="'+j+'" data-k="ubi" value="'+esc(d2.ubi)+'" placeholder="PA-12-01-0" style="width:130px"></td><td><input data-di="'+i+'" data-dj="'+j+'" data-k="obs" value="'+esc(d2.obs||'')+'"></td><td><button class="btn" data-dx="'+i+'" data-dj="'+j+'">✕</button></td></tr>').join('')+
+    (l.des||[]).map((d2,j)=>'<tr class="sub"><td></td><td colspan="7" class="note" style="text-align:right">↳ fila '+(j+1)+' de '+l.des.length+'</td><td class="n"><input data-di="'+i+'" data-dj="'+j+'" data-k="q" type="number" step="any" value="'+esc(d2.q)+'" style="width:90px"></td><td class="n">'+fmt(recUbi(IMP,i,d2.ubi))+'</td><td></td><td></td><td><input data-di="'+i+'" data-dj="'+j+'" data-k="ubi" value="'+esc(d2.ubi)+'" placeholder="PA-12-01-0" style="width:130px">'+avisoDes(IMP,i,d2.ubi)+'</td><td><input data-di="'+i+'" data-dj="'+j+'" data-k="obs" value="'+esc(d2.obs||'')+'"></td><td><button class="btn" data-dx="'+i+'" data-dj="'+j+'">✕</button></td></tr>').join('')+
     ((l.des||[]).length&&Math.abs(l.des.reduce((a,x)=>a+Number(x.q||0),0)-Number(l.q||0))>0.001?'<tr class="sub"><td></td><td colspan="14" class="note" style="color:var(--red)">Repartido '+fmt(l.des.reduce((a,x)=>a+Number(x.q||0),0))+' de '+fmt(l.q)+'</td></tr>':'');}).join('')||'<tr><td colspan="15">Sin líneas todavía.</td></tr>';
   if(!IMP.lin.length)return;
   const tq=IMP.lin.reduce((a,l)=>a+Number(l.q||0),0),tr=IMP.lin.reduce((a,l,i)=>a+recLinea(IMP,i),0),he=IMP.cam.reduce((a,c)=>a+hhee(c).min,0);
-  $('i_kpi').innerHTML=[['Recibido',tq?Math.round(tr/tq*100)+'%':'–'],['ML recibidos',fmt(tr)+' de '+fmt(tq)],['Viajes',IMP.cam.length+(IMP.viajes?' de '+IMP.viajes:'')],['Horas extra',fmt(Math.round(he/6)/10)+' h']].map(([a,b])=>'<div class="kpi"><span>'+a+'</span><b>'+b+'</b></div>').join('');
+  const tT=IMP.lin.reduce((a,l)=>a+(tonL(l,Number(l.q||0))||0),0),tR=IMP.lin.reduce((a,l,i)=>a+(tonL(l,recLinea(IMP,i))||0),0),sinK=IMP.lin.filter(l=>tonL(l,1)==null).length;
+  $('i_kpi').innerHTML=[['Recibido',tq?Math.round(tr/tq*100)+'%':'–'],['ML recibidos',fmt(tr)+' de '+fmt(tq)],['Toneladas recibidas',fmt(Math.round(tR*10)/10)+' de '+fmt(Math.round(tT*10)/10)+(sinK?' *':'')],['Viajes',IMP.cam.length+(IMP.viajes?' de '+IMP.viajes:'')],['Horas extra',fmt(Math.round(he/6)/10)+' h']].map(([a,b])=>'<div class="kpi"><span>'+a+'</span><b>'+b+'</b></div>').join('')+(sinK?'<p class="note" style="grid-column:1/-1;margin:0">* '+sinK+' línea'+(sinK>1?'s':'')+' sin peso en el Maestro (o no están en ML): no suman toneladas.</p>':'');
   if(!$('c_fe').value)$('c_fe').value=hoyTxt();
   $('c_rec').innerHTML=IMP.lin.map((l,i)=>'<tr><td>'+esc(l.cod)+' · '+esc(l.desc).slice(0,60)+' <span class="note">'+esc(l.conf)+' '+esc(l.tam)+'</span></td><td class="n">'+fmt(Number(l.q||0)-recLinea(IMP,i))+'</td><td class="n"><input data-ci="'+i+'" data-k="q" type="number" step="any" style="width:100px"></td><td><input data-ci="'+i+'" data-k="ubi" placeholder="PA-12-01-0" style="width:130px" list="dl_des'+i+'"'+((l.des||[]).length===1?' value="'+esc(l.des[0].ubi)+'"':'')+'><datalist id="dl_des'+i+'">'+(l.des||[]).map(d=>'<option value="'+esc(d.ubi)+'">'+fmt(d.q)+' ML</option>').join('')+'</datalist></td></tr>').join('');
   $('c_tb').innerHTML=IMP.cam.map((c,n)=>{const h=hhee(c),ml=c.rec.reduce((a,r)=>a+Number(r.q||0),0);return '<tr><td>'+(n+1)+'</td><td>'+fdm(c.fe)+'</td><td>'+esc(c.hl)+'</td><td>'+esc(c.ht)+'</td><td>'+esc(h.j)+'</td><td class="n">'+(h.min||'')+'</td><td>'+esc(c.fa)+'</td><td>'+esc(c.pa)+'</td><td class="n">'+fmt(ml)+'</td><td>'+esc(c.ob)+'</td><td><button class="btn" data-cx="'+c.id+'">Borrar</button></td></tr>';}).join('')||'<tr><td colspan="11">Aún no llegan camiones.</td></tr>';}
@@ -1070,10 +1105,10 @@ $('i_rp').addEventListener('click',async()=>{if(!IMP)return;const F=filasRP(IMP)
     let rl=await z.file('xl/_rels/workbook.xml.rels').async('string');z.file('xl/_rels/workbook.xml.rels',rl.replace(/<Relationship[^>]*calcChain[^>]*\/>/,''));}
   const out=await z.generateAsync({type:'uint8array',compression:'DEFLATE'});await (await claude.use('downloads')).save({filename:nombre,data:out});});
 $('i_inf').addEventListener('click',()=>{if(!IMP)return;const F=filasRP(IMP),tq=IMP.lin.reduce((a,l)=>a+Number(l.q||0),0),tr=F.reduce((a,f)=>a+f.r,0),he=IMP.cam.reduce((a,c)=>a+hhee(c).min,0);
-  const R=[['Informe de importación',IMP.pc],['Proveedor',IMP.prov],['Fecha informe',fdm(hoyTxt())],[],['ML del PC',tq],['ML recibidos',tr],['% recibido',tq?Math.round(tr/tq*100)+'%':''],['Viajes',IMP.cam.length+(IMP.viajes?' de '+IMP.viajes:'')],
+  const R=[['Informe de importación',IMP.pc],['Proveedor',IMP.prov],['Fecha informe',fdm(hoyTxt())],[],['ML del PC',tq],['ML recibidos',tr],['Toneladas del PC',Math.round(IMP.lin.reduce((a,l)=>a+(tonL(l,Number(l.q||0))||0),0)*100)/100],['Toneladas recibidas',Math.round(IMP.lin.reduce((a,l,i)=>a+(tonL(l,recLinea(IMP,i))||0),0)*100)/100],['% recibido',tq?Math.round(tr/tq*100)+'%':''],['Viajes',IMP.cam.length+(IMP.viajes?' de '+IMP.viajes:'')],
     ['Camiones en día hábil',IMP.cam.filter(c=>hhee(c).j==='Día hábil').length],['Camiones con horas extra',IMP.cam.filter(c=>hhee(c).min>0).length],['Horas extra totales',Math.round(he/6)/10],['Filas con diferencia',F.filter(f=>f.r!==f.q).length],[],['Inspección visual logística',IMP.iv||''],[],['Para','Víctor Martínez, Anyela A., Roy Jackson González, Sergio Yévenes']];
   const Cm=[['#','Fecha','Hora llegada','Hora término','Jornada','Minutos HHEE','N° factura','Patente','ML','Detalle','Observación'],...IMP.cam.map((c,n)=>{const h=hhee(c);return[n+1,fdm(c.fe),c.hl,c.ht,h.j,h.min,c.fa,c.pa,c.rec.reduce((a,r)=>a+r.q,0),c.rec.map(r=>IMP.lin[r.li].cod+' '+r.q+(r.ubi?' → '+r.ubi:'')).join(' · '),c.ob];})];
-  const D=[['Código','Nombre','Config.','Tamaño','Color','Material PC','Recibido','Diferencia','UMB','% recibido','Ubicación destino','Almacén','Observaciones'],...F.map(f=>[f.l.cod,f.l.desc,f.l.conf,f.l.tam,f.l.col,f.q,f.r,f.r-f.q,f.l.umb,f.q?Math.round(f.r/f.q*100)+'%':'',f.ubi,f.l.alm,f.obs])];
+  const D=[['Código','Nombre','Config.','Tamaño','Color','Material PC','Recibido','Diferencia','UMB','% recibido','Toneladas PC','Toneladas recibidas','Ubicación destino','Almacén','Observaciones'],...F.map(f=>{const a=tonL(f.l,f.q),b=tonL(f.l,f.r);return[f.l.cod,f.l.desc,f.l.conf,f.l.tam,f.l.col,f.q,f.r,f.r-f.q,f.l.umb,f.q?Math.round(f.r/f.q*100)+'%':'',a==null?'':Math.round(a*100)/100,b==null?'':Math.round(b*100)/100,f.ubi,f.l.alm,f.obs];})];
   bajar('Informe importación '+t0(IMP.pc)+' '+hoyTxt()+'.xlsx',[['Resumen',R],['Camiones',Cm],['Detalle por línea',D]]);});
 
 /* ---------- CUBICACIÓN ---------- */
@@ -1152,6 +1187,75 @@ $('g_x').addEventListener('click',()=>{if(!GM)return;const M=['ENE','FEB','MAR',
   const Me=[['Mes','Pasillos planificados','Días hábiles teóricos','Pasillos terminados','Días hábiles reales'],...GM.mr.map(r=>[M[+r[0].slice(5,7)-1]+' '+r[0].slice(0,4),r[1],r[2],r[3],r[4]])];
   bajar('Cronograma inventario '+hoyTxt()+'.xlsx',[['Gantt',H],['Resumen mensual',Me],['Feriados',[['Fecha','Feriado'],...S.gan.fer.map(f=>[fdm(f[0]),f[1]])]],['Leyenda',[['P','Plan teórico'],['R','Real (conteos en la BBDD)'],['PR','Plan y real el mismo día']]]]);});
 
+/* ---------- INVENTARIO DE AUDITORÍA ---------- */
+S.aud={f0:'',items:[],disp:[],fdisp:''};
+const guardaAud=()=>S.db.doc('auditoria/inventario').set(S.aud);
+const mkey=o=>[cmp(o.cod),cmp(o.conf),cmp(o.tam),cmp(o.ori||o.col)].join('|');
+const AXC={cod:/^(c[oó]digo( de)? art[ií]culo|art[ií]culo|c[oó]digo)$/i,desc:/^(nombre( del)? art[ií]culo|describir art[ií]culos|descripci[oó]n)$/i,conf:/^(desde( la)? )?configuraci[oó]n$/i,tam:/^(desde )?tama[ñn]o$/i,
+  col:/^(color(es)?|color \/ origen|origen)$/i,alm:/^(desde (el )?)?almac[eé]n$/i,ubi:/^(de |desde( la)? )?ubicaci[oó]n$/i,tbd:/^(c[oó]digo (de )?barras|tbd|n[uú]mero de lote)$/i,
+  q:/^(disponible( f[ií]sico)?|f[ií]sico disponible|inventario f[ií]sico|cantidad( disponible)?|stock( ax)?|en existencia|cantidad registrada|cantidad en inventario)$/i,cnt:/^(contado|cantidad contada|recuento|cantidad recontada)$/i};
+function leeAX(a){const h=a.findIndex(r=>r.some(x=>AXC.cod.test(String(x).trim())));if(h<0)return null;const H=a[h].map(x=>{const t=String(x).trim();return Object.keys(AXC).find(k=>AXC[k].test(t))||null;});
+  return a.slice(h+1).map(r=>{const o={};H.forEach((k,i)=>{if(k&&(o[k]==null||o[k]===''))o[k]=r[i];});return o;}).filter(o=>o.cod)
+    .map(o=>({cod:String(o.cod).trim(),desc:String(o.desc||'').trim(),conf:String(o.conf||'').trim(),tam:String(o.tam||'').trim(),col:String(o.col||'').trim(),alm:String(o.alm||'').trim(),ubi:nU(o.ubi),tbd:String(o.tbd||'').trim(),
+      q:o.q===''||o.q==null?null:Number(String(o.q).replace(/\.(?=\d{3}\b)/g,'').replace(',','.')),cnt:o.cnt===''||o.cnt==null?null:Number(o.cnt)}));}
+function agregaAud(o){const k=mkey(o);if(S.aud.items.some(x=>mkey(x)===k))return false;S.aud.items.push({cod:o.cod,desc:o.desc,conf:o.conf,tam:o.tam,ori:o.ori||o.col||''});return true;}
+$('ia_xa').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{const X=await xlsx(),wb=X.read(await f.arrayBuffer());let n=0,d=0,rows=null;
+  for(const sn of wb.SheetNames){rows=leeAX(X.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true}));if(rows&&rows.length)break;}
+  if(!rows||!rows.length){$('ia_m').textContent='No encontré la columna "Código de artículo".';return;}
+  for(const r of rows)if(agregaAud(r))n++;
+  const conQ=rows.filter(r=>r.ubi&&r.q!=null);if(conQ.length&&!S.aud.disp.length){S.aud.disp=conQ;S.aud.fdisp=hoyTxt();d=conQ.length;}
+  await guardaAud();$('ia_m').textContent=n+' materiales agregados'+(d?' · tomé '+d+' líneas de stock AX de ese mismo archivo':'')+'.';auditoriaInv();}catch(e){$('ia_m').textContent='No pude leer el archivo: '+(e.message||e);}ev.target.value='';});
+$('ia_xd').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{const X=await xlsx(),wb=X.read(await f.arrayBuffer());let rows=null;
+  for(const sn of wb.SheetNames){rows=leeAX(X.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true}));if(rows&&rows.length)break;}
+  rows=(rows||[]).filter(r=>r.ubi&&r.q!=null);if(!rows.length){$('ia_m').textContent='No encontré código, ubicación y cantidad disponible.';return;}
+  S.aud.disp=rows;S.aud.fdisp=hoyTxt();if(!S.aud.items.length)rows.forEach(agregaAud);await guardaAud();$('ia_m').textContent='Disponible AX cargado: '+rows.length+' líneas.';auditoriaInv();}catch(e){$('ia_m').textContent='No pude leer el archivo: '+(e.message||e);}ev.target.value='';});
+$('ia_clr').addEventListener('click',async()=>{if(!confirm('¿Vaciar la lista de auditoría y el disponible cargado?'))return;S.aud={f0:S.aud.f0,items:[],disp:[],fdisp:''};await guardaAud();auditoriaInv();});
+$('ia_f0').addEventListener('change',async()=>{S.aud.f0=$('ia_f0').value;await guardaAud();auditoriaInv();});
+/* buscador (usa el Maestro) */
+let tA=null;document.querySelectorAll('#ia_bd input').forEach(i=>i.addEventListener('input',()=>{clearTimeout(tA);tA=setTimeout(buscaAud,250);}));
+let ARES=[];
+async function buscaAud(){if(!MAE&&S.db)await cargarMae();if(!MAE||!MAE.length){$('a_res').innerHTML='<tr><td colspan="7">Carga el Maestro (pestaña Maestro) para usar el buscador.</td></tr>';return;}
+  const C=critMae('a_');if(!C.length){$('a_res').innerHTML='';return;}
+  ARES=MAE.filter(o=>C.every(c=>c.f(o)===1)).slice(0,150);
+  $('a_res').innerHTML=ARES.map((o,i)=>'<tr><td><button class="btn" data-ai="'+i+'">+ Agregar</button></td><td>'+esc(o.cod)+'</td><td>'+esc(o.desc)+'</td><td>'+esc(o.conf)+'</td><td>'+esc(o.tam)+'</td><td>'+esc(o.ori)+'</td><td class="n">'+(o.kgm!=null?fmt(o.kgm):'')+'</td></tr>').join('')||'<tr><td colspan="7">Sin resultados.</td></tr>';}
+$('a_res').addEventListener('click',async ev=>{const i=ev.target.dataset.ai;if(i==null)return;if(agregaAud(ARES[+i])){await guardaAud();ev.target.textContent='✔ Agregado';ev.target.disabled=true;auditoriaInv();}else ev.target.textContent='Ya estaba';});
+/* comparación por material en total */
+let IAR=[];
+function auditoriaInv(){
+  if(!$('ia'))return;$('ia_f0').value=S.aud.f0||'';
+  const f0=S.aud.f0||'',lines=f0?(()=>{const mx={};for(const L of S.lines)if(L.f>=f0)for(const k of claves(L.ubi))if(!mx[k]||L.f>mx[k])mx[k]=L.f;return S.lines.filter(L=>L.f>=f0&&claves(L.ubi).some(k=>mx[k]===L.f));})():LAST;
+  const usaDisp=S.aud.disp.length>0;
+  IAR=S.aud.items.map(it=>{const k=mkey(it);
+    const ax={};if(usaDisp){for(const d of S.aud.disp)if(mkey({...d,ori:d.col})===k)ax[d.ubi]=(ax[d.ubi]||0)+Number(d.q||0);}
+    const cont={},tb=new Set(),axB={};for(const L of lines){if(mkey(L)!==k)continue;cont[L.ubi]=(cont[L.ubi]||0)+Number(L.fis||0);if(!nz(L.tbd)&&!esGuion(L.tbd))tb.add(L.tbd);
+      if(!usaDisp){(axB[L.ubi]||(axB[L.ubi]=[])).push(Number(L.ax||0));}}
+    if(!usaDisp)for(const [u,vs] of Object.entries(axB)){const nzv=vs.filter(v=>v);ax[u]=nzv.length&&nzv.every(v=>v===nzv[0])?nzv[0]:vs.reduce((a,b)=>a+b,0);}
+    const ubis=[...new Set([...Object.keys(ax),...Object.keys(cont)])].sort();
+    const tAx=Object.values(ax).reduce((a,b)=>a+b,0),tC=Object.values(cont).reduce((a,b)=>a+b,0),dif=tC-tAx;
+    const L0=lines.find(L=>mkey(L)===k)||{cod:it.cod,conf:it.conf};const p=precio({...L0,cod:it.cod});
+    const sinC=Object.keys(ax).filter(u=>ax[u]&&!(u in cont));
+    if(!it.desc){it.desc=L0.desc||((MAE||[]).find(o=>cmp(o.cod)===cmp(it.cod))||{}).desc||'';}
+    return{it,ax,cont,ubis,tAx,tC,dif,p,v:p==null?null:p*dif,tb:[...tb],sinC,est:Math.abs(dif)<0.001?'C':dif<0?'F':'S'};});
+  IAR.sort((a,b)=>({F:0,S:1,C:2}[a.est]-{F:0,S:1,C:2}[b.est])||((a.v??0)-(b.v??0))*(a.est==='F'?1:-1));
+  const F=IAR.filter(x=>x.est==='F'),Sb=IAR.filter(x=>x.est==='S'),Cu=IAR.filter(x=>x.est==='C'),nu=IAR.reduce((a,x)=>a+x.ubis.length,0),nc=IAR.reduce((a,x)=>a+x.ubis.filter(u=>u in x.cont).length,0);
+  const vf=F.reduce((a,x)=>a+(x.v||0),0),vs=Sb.reduce((a,x)=>a+(x.v||0),0);
+  $('ia_kpi').innerHTML=[['Materiales a auditar',IAR.length],['Cuadran',Cu.length],['Con faltante',F.length],['Con sobrante',Sb.length],['Exactitud',IAR.length?Math.round(Cu.length/IAR.length*100)+'%':'–'],
+    ['Ubicaciones contadas',nc+' de '+nu],['$ faltante',peso(vf)],['$ sobrante',peso(vs)],['$ neto',peso(vf+vs)]].map(([a,b])=>'<div class="kpi"><span>'+a+'</span><b>'+b+'</b></div>').join('');
+  const fe=$('ia_fe').value,EL={F:['s1','Falta'],S:['s3','Sobra'],C:['s0','Cuadra']};
+  const rows=IAR.filter(x=>!fe||(fe==='P'?x.sinC.length:x.est===fe));
+  $('ia_tb').innerHTML=rows.map((x,i)=>'<tr><td><span class="pill '+EL[x.est][0]+'">'+EL[x.est][1]+'</span></td><td>'+esc(x.it.cod)+'</td><td>'+esc(x.it.desc)+'</td><td>'+esc(x.it.conf)+'</td><td>'+esc(x.it.tam)+'</td><td>'+esc(x.it.ori)+'</td><td class="note">'+esc(x.tb.join(', '))+'</td><td class="n">'+fmt(x.tAx)+'</td><td class="n">'+fmt(x.tC)+'</td><td class="n"><b>'+fmt(x.dif)+'</b></td><td class="n">'+(x.v==null?'sin precio':peso(x.v))+'</td><td class="n">'+x.ubis.filter(u=>u in x.cont).length+' de '+x.ubis.length+'</td><td><button class="btn" data-iv="'+IAR.indexOf(x)+'">Ver</button></td></tr>'+
+    '<tr class="sub" id="iad'+IAR.indexOf(x)+'" hidden><td></td><td colspan="12"><table><tr><th>Ubicación</th><th class="n">AX</th><th class="n">Contado</th><th class="n">Dif.</th></tr>'+x.ubis.map(u=>'<tr><td>'+esc(u)+'</td><td class="n">'+fmt(x.ax[u]||0)+'</td><td class="n">'+(u in x.cont?fmt(x.cont[u]):'<span class="note">sin contar</span>')+'</td><td class="n">'+(u in x.cont?fmt(x.cont[u]-(x.ax[u]||0)):'')+'</td></tr>').join('')+'</table>'+
+    '<div class="row" style="margin-top:6px"><button class="btn" data-ix="'+IAR.indexOf(x)+'">Quitar de la lista</button></div></td></tr>').join('')||'<tr><td colspan="13">'+(S.aud.items.length?'Nada con ese filtro.':'Agrega materiales con el buscador o sube el Excel de auditoría.')+'</td></tr>';
+  $('ia_m').textContent=(usaDisp?'AX: disponible cargado el '+fdm(S.aud.fdisp)+' ('+S.aud.disp.length+' líneas).':'AX: se usa el stock AX de los conteos (no has subido el disponible).')+(f0?' Conteos desde el '+fdm(f0)+'.':' Conteos: el último de cada ubicación.');}
+$('ia_fe').addEventListener('change',auditoriaInv);
+$('ia_tb').addEventListener('click',async ev=>{const e=ev.target.dataset;if(e.iv!=null){const r=$('iad'+e.iv);r.hidden=!r.hidden;return;}
+  if(e.ix!=null){const k=mkey(IAR[+e.ix].it);S.aud.items=S.aud.items.filter(x=>mkey(x)!==k);await guardaAud();auditoriaInv();}});
+$('ia_x').addEventListener('click',()=>{const EL={F:'Falta',S:'Sobra',C:'Cuadra'};
+  const R=[['Estado','Código','Descripción','Configuración','Tamaño','Color','TBD','AX total','Contado total','Diferencia ML','Precio ML','$ diferencia','Ubicaciones contadas','Ubicaciones sin contar'],...IAR.map(x=>[EL[x.est],x.it.cod,x.it.desc,x.it.conf,x.it.tam,x.it.ori,x.tb.join(', '),x.tAx,x.tC,x.dif,x.p??'',x.v??'',x.ubis.filter(u=>u in x.cont).length+' de '+x.ubis.length,x.sinC.join(', ')])];
+  const D=[['Código','Configuración','Tamaño','Color','Ubicación','AX','Contado','Diferencia'],...IAR.flatMap(x=>x.ubis.map(u=>[x.it.cod,x.it.conf,x.it.tam,x.it.ori,u,x.ax[u]||0,u in x.cont?x.cont[u]:'sin contar',u in x.cont?x.cont[u]-(x.ax[u]||0):'']))];
+  const k=$('ia_kpi').innerText.split('\n');const K=[];for(let i=0;i<k.length-1;i+=2)K.push([k[i],k[i+1]]);
+  bajar('Inventario de auditoría '+hoyTxt()+'.xlsx',[['KPI',[['Indicador','Valor'],...K]],['Por material',R],['Por ubicación',D]]);});
+
 /* ---------- MAESTRO ---------- */
 const MCOL=['tbd','cod','desc','conf','tam','ori','sec','pulg','mm','esp','norma','proc','acab','ext'];
 const MHDR={'Código de barras (TBD)':'tbd','Código de artículo':'cod','Nombre del artículo':'desc','Configuración':'conf','Tamaño':'tam','Color / Origen':'ori','Sección':'sec','Diámetro (pulg)':'pulg','Diámetro (mm)':'mm','Espesor':'esp','Norma':'norma','Proceso':'proc','Acabado':'acab','Extremos':'ext'};
@@ -1195,8 +1299,9 @@ const SIN_CONF=[[/^NEGR/,['NEGRO']],[/^GALV/,['GALVANIZADO']],[/^SINLACA|^SL$/,[
   [/BISEL|^PB$/,['BISELADO','PBPB','PB']],[/LIS|^PL$/,['LISO','PLPL']],[/^HB$|BSP/,['HILOBSP','HBHB']],[/^HN$|NPT/,['HILONPT','HNHN']],[/RANUR/,['RANURADO']]];
 const SIN_FAM={CANERIA:['CANERIA','CAN'],CANERIAS:['CANERIA','CAN'],TUBERIA:['TUBERIA','TUB','TUBO'],TUBO:['TUBERIA','TUB','TUBO'],FLANGE:['FLANGE','BRIDA'],BRIDA:['FLANGE','BRIDA'],
   TE:['TE','TEE'],TEE:['TE','TEE'],REDUCCION:['REDUCCION','RED','REDCONCENTRICA'],VALVULA:['VALVULA'],PLANCHA:['PLANCHA','PL'],CODO:['CODO','CURVA']};
-function critMae(){
-  const v=id=>$(id).value.trim(),C=[];
+function critMae(pf){
+  const v=id=>{const e=$(pf?pf+id.slice(2):id);return e?e.value.trim():'';},C=[];
+  const ori=v('q_ori');if(ori){const k=cmp(ori).replace(/^CHIN[OA]$/,'CCH').replace(/^CSH$/,'CCH');C.push({n:'origen',f:o=>cmp(o.ori).includes(k)?1:0});}
   const dia=v('q_dia');if(dia){const mm=/mm/i.test(dia),q=mm?numCL(dia):pulgNum(dia.replace(/pulg(adas?)?/i,''))??numCL(dia),usaMm=mm||(q!=null&&q>=100);
     if(q!=null)C.push({n:'diámetro',f:o=>{const x=usaMm?o.dMm:o.dIn;if(x==null)return 0;const d=Math.abs(x-q);return d<=(usaMm?1:0.001)?1:Math.max(0,1-d/q);}});}
   const tipo=v('q_tipo');if(tipo){const ts=sinAc(tipo).split(/[\s,]+/).filter(Boolean).map(t=>{const k=cmp(t);return SIN_TIPO[k]||k;});
@@ -1242,7 +1347,7 @@ $('maeF').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)
 
 function ruta(){const v=vistas.includes(location.hash.slice(1))?location.hash.slice(1):'resumen';
   for(const s of vistas)$(s).hidden=s!==v;for(const a of $('nav').children)a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v);
-  if(v==='maestro'&&S.db)cargarMae();if(v==='requisiciones'&&S.db)reqInit();if(v==='importaciones'&&S.db)impInit();if(v==='cubicacion'&&S.db){cargarMae().then(cubicar);}if(v==='gantt'&&S.db)gantt();}
+  if(v==='maestro'&&S.db)cargarMae();if(v==='requisiciones'&&S.db)reqInit();if(v==='importaciones'&&S.db)impInit();if(v==='cubicacion'&&S.db){cargarMae().then(cubicar);}if(v==='gantt'&&S.db)gantt();if(v==='auditoria'&&S.db)cargarMae();}
 addEventListener('hashchange',ruta);ruta();
 
 (async()=>{
@@ -1250,14 +1355,14 @@ addEventListener('hashchange',ruta);ruta();
   const db=await claude.use('db');S.db=db;
   if(!db){clearTimeout(t);alertar('Sin acceso a los datos guardados en esta vista.');return;}
   try{
-    const [b,u,p,c,bi,ta,rq,im,di,ga]=await Promise.all([db.collection('bbdd').get(),db.doc('ubicaciones/lista').get(),db.doc('precios/diarios').get(),db.doc('config/main').get(),db.doc('bitacora/lista').get(),db.doc('tareas/lista').get(),db.doc('requisiciones/lista').get(),db.doc('importaciones/lista').get(),db.doc('diarios/lista').get(),db.doc('gantt/plan').get()]);
-    S.bit=bi.exists?(bi.data().items||[]):[];S.tar=ta.exists?(ta.data().items||[]):[];S.req=rq.exists?(rq.data().items||[]):[];S.imp=im.exists?(im.data().items||[]):[];S.dia=di.exists?(di.data().items||[]):[];S.gan=ga.exists?ga.data():JSON.parse(JSON.stringify(G0));
+    const [b,u,p,c,bi,ta,rq,im,di,ga,au]=await Promise.all([db.collection('bbdd').get(),db.doc('ubicaciones/lista').get(),db.doc('precios/diarios').get(),db.doc('config/main').get(),db.doc('bitacora/lista').get(),db.doc('tareas/lista').get(),db.doc('requisiciones/lista').get(),db.doc('importaciones/lista').get(),db.doc('diarios/lista').get(),db.doc('gantt/plan').get(),db.doc('auditoria/inventario').get()]);
+    S.bit=bi.exists?(bi.data().items||[]):[];S.tar=ta.exists?(ta.data().items||[]):[];S.req=rq.exists?(rq.data().items||[]):[];S.imp=im.exists?(im.data().items||[]):[];S.dia=di.exists?(di.data().items||[]):[];S.gan=ga.exists?ga.data():JSON.parse(JSON.stringify(G0));if(au.exists)S.aud={f0:'',items:[],disp:[],fdisp:'',...au.data()};
     clearTimeout(t);
     S.lines=b.docs.flatMap(d=>(d.data().lines||[]).map(L=>({...L,f:d.id})));
     S.ubic=u.exists?(u.data().pasillos||[]):UBIC_DEF;if(!u.exists&&claude.local)db.doc('ubicaciones/lista').set({pasillos:UBIC_DEF});S.precios=p.exists?(p.data().map||{}):{};if(c.exists)S.cfg={...S.cfg,...c.data()};
     $('cfgU').value=S.cfg.umbral;$('cfgL').value=S.cfg.log;$('cfgV').value=(S.cfg.vaciar||['PA-01-00-0']).join(', ');
     const fs=b.docs.map(d=>d.id).sort();alertar(S.lines.length+' líneas · último inventario '+(fs.at(-1)||'–'));
-    avisoRespaldo();recalcular();if(location.hash==='#maestro')cargarMae();if(location.hash==='#requisiciones')reqInit();if(location.hash==='#importaciones')impInit();if(location.hash==='#gantt')gantt();if(location.hash==='#cubicacion')cargarMae().then(cubicar);
+    avisoRespaldo();recalcular();if(location.hash==='#maestro')cargarMae();if(location.hash==='#requisiciones')reqInit();if(location.hash==='#importaciones')impInit();if(location.hash==='#gantt')gantt();if(location.hash==='#auditoria')cargarMae();if(location.hash==='#cubicacion')cargarMae().then(cubicar);
   }catch(e){clearTimeout(t);alertar('No se pudieron cargar los datos: '+(e.code||e.message||e));}
 })();
 }
