@@ -127,10 +127,10 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 
 <section id="movimientos" class="band" hidden>
 <h2>Movimientos sugeridos</h2>
-<p class="note">Por cada TBD y almacén, cruza ubicaciones donde el sistema tiene de más con las que tienen de menos. Prefiere destinos del pasillo que corresponde. Lote PI→PI.</p>
+<p class="note">Por cada material (código, configuración, tamaño, color y almacén) toma lo que <b>sobra en AX</b> en una ubicación (stock AX mayor que el físico) y lo lleva a las ubicaciones donde <b>falta en AX</b> (físico mayor que AX), hasta cuadrarlas. Nunca mueve más de lo que sobra. Primero llena las ubicaciones del pasillo correcto. Si una ubicación tiene varias filas del mismo material con el mismo stock AX, el AX se cuenta una vez y el físico se suma. Lote PI→PI.</p>
 <p class="note" style="margin:6px 0 0">Lo que ya está en la hoja <b>DIARIOS</b> de tu Excel general no se vuelve a sugerir. <span id="diaN"></span></p>
 <div class="row" style="margin:12px 0"><button class="btn pri" id="movX">Descargar Excel para diario</button><span class="note" id="movN"></span></div>
-<div class="scroll"><table><thead><tr><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>Lote</th><th>Almacén</th><th>Desde</th><th>Hasta</th><th class="n">Cantidad (ML)</th></tr></thead><tbody id="movB"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>Lote</th><th>Almacén</th><th>Desde</th><th class="n">AX / físico desde</th><th>Hasta</th><th class="n">AX / físico hasta</th><th class="n">Cantidad (ML)</th></tr></thead><tbody id="movB"></tbody></table></div>
 <div class="box"><h3 style="font-size:18px">No se compensan: diferencia real (va a auditoría)</h3><div class="scroll"><table><thead><tr><th>TBD</th><th>Almacén</th><th>Ubicación</th><th class="n">Diferencia (ML)</th></tr></thead><tbody id="movR"></tbody></table></div></div>
 <div class="box"><h3 style="font-size:18px">Posible traspaso entre almacenes (decides tú con el supervisor)</h3><div class="scroll"><table><thead><tr><th>TBD</th><th>Sobra en</th><th>Falta en</th><th class="n">ML</th></tr></thead><tbody id="movA"></tbody></table></div></div>
 <details class="box"><summary>Ya hechos en diarios de transferencia</summary><div class="scroll"><table><thead><tr><th>Tipo</th><th>Código</th><th>Desde</th><th>Hasta</th><th class="n">ML</th><th>Diario</th><th>Fecha</th><th></th></tr></thead><tbody id="movH"></tbody></table></div></details>
@@ -549,29 +549,29 @@ $('fLimpiar').addEventListener('click',()=>{['fPas','fEst','fJor','fAno','fMes',
 
 let MHECHO=[],MOV=[];
 function movimientos(){
-  const g={};for(const L of LAST){if(nz(L.tbd)||esGuion(L.tbd)||L.dif==null||L.dif===0)continue;(g[L.tbd]||(g[L.tbd]=[])).push(L);}
-  MOV=[];const real=[],entre=[],fuera=[];
-  for(const [tbd,ls] of Object.entries(g)){
-    const porAlm={};for(const L of ls)(porAlm[L.alm]||(porAlm[L.alm]=[])).push(L);
-    const resto=[];
-    for(const [alm,xs] of Object.entries(porAlm)){
-      const VA=VAC(),sob=xs.filter(L=>L.dif<0).map(L=>({L,q:-L.dif})),fal=xs.filter(L=>L.dif>0&&!VA.has(String(L.ubi).toUpperCase())).map(L=>({L,q:L.dif}));
-      for(const L of xs)if(L.dif>0&&VA.has(String(L.ubi).toUpperCase()))resto.push({tbd,alm,ubi:L.ubi,q:L.dif});
-      const ok=pasillosOk(xs[0])||[];fal.sort((a,b)=>(ok.includes(pasilloDe(b.L.ubi))?1:0)-(ok.includes(pasilloDe(a.L.ubi))?1:0));
-      for(const s of sob)for(const f of fal){if(!s.q||!f.q)continue;const q=Math.min(s.q,f.q);s.q-=q;f.q-=q;
-        MOV.push({cod:s.L.cod,desc:s.L.desc,conf:s.L.conf,tam:s.L.tam,ori:s.L.ori,alm,de:s.L.ubi,a:f.L.ubi,q,f:s.L.f});}
-      for(const x of [...sob,...fal])if(x.q)resto.push({tbd,alm,ubi:x.L.ubi,q:x.L.dif<0?-x.q:x.q});
-    }
-    const s=resto.filter(r=>r.q<0),f=resto.filter(r=>r.q>0);
-    for(const a of s)for(const b of f)if(a.alm!==b.alm)entre.push({tbd,de:a.alm+' '+a.ubi,a:b.alm+' '+b.ubi,q:Math.min(-a.q,b.q)});
-    real.push(...resto);
-  }
+  /* Se agrupa por ubicación y material (código + configuración + tamaño + color + almacén), como lo ve AX.
+     Si varias filas de la misma ubicación repiten el mismo stock AX, se cuenta una sola vez; el físico se suma. */
+  const mk=L=>[cmp(L.cod),cmp(L.conf),cmp(L.tam),cmp(L.ori),String(L.alm||'')].join('|');
+  const U={};for(const L of LAST){if(nz(L.cod)||(nz(L.ax)&&nz(L.fis)))continue;const k=mk(L)+'#'+L.ubi;
+    const o=U[k]||(U[k]={L,ubi:L.ubi,alm:L.alm,axs:[],fis:0,tbd:new Set(),f:L.f});o.axs.push(Number(L.ax||0));o.fis+=Number(L.fis||0);if(!nz(L.tbd)&&!esGuion(L.tbd))o.tbd.add(L.tbd);}
+  const g={};for(const o of Object.values(U)){const nzv=o.axs.filter(v=>v);o.ax=nzv.length&&nzv.every(v=>v===nzv[0])?nzv[0]:o.axs.reduce((a,b)=>a+b,0);o.dif=o.fis-o.ax;
+    if(o.dif)(g[mk(o.L)]||(g[mk(o.L)]=[])).push(o);}
+  MOV=[];const real=[],entre=[];const VA=VAC(),porCod={};
+  for(const [k,xs] of Object.entries(g)){const L0=xs[0].L,ok=pasillosOk(L0)||[];
+    const sob=xs.filter(o=>o.dif<0).map(o=>({o,q:-o.dif})).sort((a,b)=>a.o.ubi<b.o.ubi?-1:1);
+    const fal=xs.filter(o=>o.dif>0&&!VA.has(String(o.ubi).toUpperCase())).map(o=>({o,q:o.dif}))
+      .sort((a,b)=>(ok.includes(pasilloDe(b.o.ubi))?1:0)-(ok.includes(pasilloDe(a.o.ubi))?1:0)||b.q-a.q);
+    for(const f of fal)for(const s2 of sob){if(!s2.q||!f.q)continue;const q=Math.min(s2.q,f.q);s2.q-=q;f.q-=q;
+      MOV.push({cod:L0.cod,desc:L0.desc,conf:L0.conf,tam:L0.tam,ori:L0.ori,alm:L0.alm,de:s2.o.ubi,a:f.o.ubi,q,f:s2.o.f,axDe:s2.o.ax,fisDe:s2.o.fis,axA:f.o.ax,fisA:f.o.fis});}
+    for(const x of [...sob.map(z=>({...z,sg:-1})),...xs.filter(o=>o.dif>0&&VA.has(String(o.ubi).toUpperCase())).map(o=>({o,q:o.dif,sg:1})),...fal.map(z=>({...z,sg:1}))])
+      if(x.q){const r={tbd:[...x.o.tbd].join(', ')||L0.cod,cod:L0.cod,alm:L0.alm,ubi:x.o.ubi,q:x.sg*x.q};real.push(r);(porCod[cmp(L0.cod)+'|'+cmp(L0.conf)]||(porCod[cmp(L0.cod)+'|'+cmp(L0.conf)]=[])).push(r);}}
+  for(const rs of Object.values(porCod)){const s3=rs.filter(r=>r.q<0),f3=rs.filter(r=>r.q>0);for(const a of s3)for(const b of f3)if(a.alm!==b.alm)entre.push({tbd:a.cod,de:a.alm+' '+a.ubi,a:b.alm+' '+b.ubi,q:Math.min(-a.q,b.q)});}
   DUSO={...DUSO_F};MHECHO=[];const pend=[];for(const m of MOV){const d=hechoDiario(m.cod,m.conf,m.de,m.a,m.q,m.f);if(d){MHECHO.push({...m,d});if(d.parcial)pend.push({...m,q:m.q-d.q,parcial:true});}else pend.push(m);}MOV=pend;
   $('movN').textContent=MOV.length+' movimientos sugeridos'+(MHECHO.length?' · '+MHECHO.length+' ya hechos en diario':'');
   $('movH').innerHTML=[...MHECHO.map(m=>['Movimiento',m.cod,m.de,m.a,m.d.q,m.d.num,m.d.fe,m.d.parcial]),...FHECHO.map(x=>['Reubicación',x.L.cod,x.L.ubi,x.dia.a,x.dia.q,x.dia.num,x.dia.fe,x.dia.parcial])]
     .map(r=>'<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td><td class="n">'+fmt(r[4])+'</td><td>'+esc(r[5])+'</td><td>'+fdm(r[6])+'</td><td>'+(r[7]?'Parcial':'✔')+'</td></tr>').join('')||'<tr><td colspan="8">Ninguno todavía.</td></tr>';
   $('diaN').textContent=S.dia.length?S.dia.length+' líneas de diario cargadas'+(S.dia.some(d=>d.fe)?' (hasta el '+fdm(S.dia.map(d=>d.fe).filter(Boolean).sort().at(-1))+')':''):'Aún no cargas diarios.';
-  $('movB').innerHTML=MOV.map(m=>'<tr><td>'+esc(m.cod)+'</td><td>'+esc(m.desc)+'</td><td>'+esc(m.conf)+'</td><td>'+esc(m.tam)+'</td><td>'+esc(m.ori)+'</td><td>PI→PI</td><td>'+esc(m.alm+'→'+m.alm)+'</td><td>'+esc(m.de)+'</td><td>'+esc(m.a)+'</td><td class="n">'+fmt(m.q)+'</td></tr>').join('')||'<tr><td colspan="10">Sin movimientos dentro del mismo almacén.</td></tr>';
+  $('movB').innerHTML=MOV.map(m=>'<tr><td>'+esc(m.cod)+'</td><td>'+esc(m.desc)+'</td><td>'+esc(m.conf)+'</td><td>'+esc(m.tam)+'</td><td>'+esc(m.ori)+'</td><td>PI→PI</td><td>'+esc(m.alm+'→'+m.alm)+'</td><td>'+esc(m.de)+'</td><td class="n note">'+fmt(m.axDe)+' / '+fmt(m.fisDe)+'</td><td>'+esc(m.a)+'</td><td class="n note">'+fmt(m.axA)+' / '+fmt(m.fisA)+'</td><td class="n"><b>'+fmt(m.q)+'</b></td></tr>').join('')||'<tr><td colspan="12">Sin movimientos dentro del mismo almacén.</td></tr>';
   $('movR').innerHTML=real.map(r=>'<tr><td>'+esc(r.tbd)+'</td><td>'+esc(r.alm)+'</td><td>'+esc(r.ubi)+'</td><td class="n">'+fmt(r.q)+'</td></tr>').join('')||'<tr><td colspan="4">Nada.</td></tr>';
   $('movA').innerHTML=entre.map(r=>'<tr><td>'+esc(r.tbd)+'</td><td>'+esc(r.de)+'</td><td>'+esc(r.a)+'</td><td class="n">'+fmt(r.q)+'</td></tr>').join('')||'<tr><td colspan="4">Nada.</td></tr>';
   $('fueN').textContent=FUERA.length+' líneas fuera de su pasillo';
