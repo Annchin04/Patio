@@ -164,7 +164,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div class="scroll"><table><thead><tr><th>Ubicación</th><th>TBD</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>Alm.</th><th class="n">AX</th><th class="n">Contado</th><th class="n">Dif.</th><th class="n">$ ML</th><th class="n">$ Dif.</th></tr></thead><tbody id="audB"></tbody></table></div>
 <div class="top" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
 <div class="box" style="margin:0"><h3 style="font-size:18px">Por diámetro</h3><table><tbody id="audD"></tbody></table></div>
-<div class="box" style="margin:0"><h3 style="font-size:18px">Por código (Pareto del dinero)</h3><p class="note" id="audP" style="margin:0 0 6px"></p><div class="scroll" style="max-height:320px"><table><tbody id="audC"></tbody></table></div></div>
+<div class="box" style="margin:0"><h3 style="font-size:18px">Por código (Pareto del dinero)</h3><div class="scroll" style="max-height:320px"><table><tbody id="audC"></tbody></table></div></div>
 </div>
 <div class="box" style="margin-top:22px;padding:14px" id="ia">
 <h2 style="margin-top:0">Inventario de auditoría</h2>
@@ -188,7 +188,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div class="kpis" id="ia_kpi" style="margin-top:12px"></div>
 <div class="row" style="margin:8px 0"><select id="ia_fe"><option value="">Todos</option><option value="F">Faltan</option><option value="S">Sobran</option><option value="C">Cuadran</option><option value="P">Con ubicaciones sin contar</option></select>
 <button class="btn pri" id="ia_x">Descargar inventario de auditoría (Excel)</button></div>
-<div class="scroll" style="max-height:70vh"><table><thead><tr><th>Estado</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>TBD</th><th class="n">AX total</th><th class="n">Contado total</th><th class="n">Diferencia ML</th><th class="n">$ diferencia</th><th class="n">Ubicaciones contadas</th><th></th></tr></thead><tbody id="ia_tb"></tbody></table></div>
+<div class="scroll" style="max-height:70vh"><table><thead><tr><th>Estado</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>TBD</th><th class="n">AX total</th><th class="n">Contado total</th><th class="n">Diferencia ML</th><th class="n">$ diferencia</th><th class="n">Ubicaciones contadas</th><th>Ubicaciones posibles</th><th></th></tr></thead><tbody id="ia_tb"></tbody></table></div>
 </div>
 </section>
 
@@ -672,7 +672,6 @@ function auditoria(){
   const pc=by(x=>x.cod).map(([k,r])=>[k,r]).sort((a,b)=>Math.abs(b[1].v)-Math.abs(a[1].v)),tA=pc.reduce((a,[,r])=>a+Math.abs(r.v),0);let ac=0;
   const par=pc.map(([k,r])=>{ac+=Math.abs(r.v);return[k,r,tA?Math.abs(r.v)/tA:0,tA?ac/tA:0];});
   const hasta=p=>{const i=par.findIndex(x=>x[3]>=p-1e-9);return i<0?par.length:i+1;};
-  $('audP').innerHTML=tA?'<b>'+hasta(.5)+'</b> código'+(hasta(.5)>1?'s explican':' explica')+' el 50% del dinero en diferencias · <b>'+hasta(.7)+'</b> el 70% · <b>'+hasta(.8)+'</b> el 80% (de '+par.length+').':'';
   $('audC').innerHTML='<tr><th>Código</th><th class="n">ML</th><th class="n">$</th><th class="n">%</th><th class="n">% acum.</th></tr>'+par.map(([k,r,p1,p2],i)=>'<tr'+(i<hasta(.7)?' style="background:color-mix(in srgb,var(--org) 14%,transparent)"':'')+'><td>'+esc(k)+'</td><td class="n">'+fmt(r.ml)+'</td><td class="n">'+peso(r.v)+'</td><td class="n">'+Math.round(p1*100)+'%</td><td class="n">'+Math.round(p2*100)+'%</td></tr>').join('');
 }
 
@@ -1225,6 +1224,13 @@ async function buscaAud(){if(!MAE&&S.db)await cargarMae();if(!MAE||!MAE.length){
   ARES=MAE.filter(o=>C.every(c=>c.f(o)===1)).slice(0,150);
   $('a_res').innerHTML=ARES.map((o,i)=>'<tr><td><button class="btn" data-ai="'+i+'">+ Agregar</button></td><td>'+esc(o.cod)+'</td><td>'+esc(o.desc)+'</td><td>'+esc(o.conf)+'</td><td>'+esc(o.tam)+'</td><td>'+esc(o.ori)+'</td><td class="n">'+(o.kgm!=null?fmt(o.kgm):'')+'</td></tr>').join('')||'<tr><td colspan="7">Sin resultados.</td></tr>';}
 $('a_res').addEventListener('click',async ev=>{const i=ev.target.dataset.ai;if(i==null)return;if(agregaAud(ARES[+i])){await guardaAud();ev.target.textContent='✔ Agregado';ev.target.disabled=true;auditoriaInv();}else ev.target.textContent='Ya estaba';});
+/* ubicaciones posibles: del pasillo correcto, vacías o con poco material (<18 ML si es más de 30", si no <54 ML) */
+function ubiPosibles(it,max){const L={desc:it.desc,cod:it.cod,conf:it.conf,alm:'1201'},ok=pasillosOk(L),d=pulg(it.desc),lim=d!=null&&d>30?18:54,VA=VAC();
+  const lista=[...new Set(S.ubic.flatMap(p=>p.u))].filter(u=>(!ok||ok.includes(pasilloDe(u)))&&!esPulmon(u)&&!VA.has(u)&&UB[u]&&UB[u].e!==-1);
+  const out=[];for(const u of lista){const ls=UB[u].lines,ml=ls.reduce((a,x)=>a+Number(x.fis||0),0),cods=new Set(ls.filter(x=>Number(x.fis||0)>0&&!nz(x.cod)).map(x=>cmp(x.cod)));
+    const mismo=cods.has(cmp(it.cod));if(!mismo)cods.add(cmp(it.cod));if(cods.size>2&&!['PA-07','PA-24'].includes(pasilloDe(u)))continue;
+    if(ml===0||ml<lim)out.push({u,ml,vac:ml===0,mismo});}
+  out.sort((a,b)=>(b.vac-a.vac)||(b.mismo-a.mismo)||a.ml-b.ml||(a.u<b.u?-1:1));return{lista:out.slice(0,max||8),lim,ok};}
 /* comparación por material en total */
 let IAR=[];
 function auditoriaInv(){
@@ -1246,19 +1252,20 @@ function auditoriaInv(){
   const F=IAR.filter(x=>x.est==='F'),Sb=IAR.filter(x=>x.est==='S'),Cu=IAR.filter(x=>x.est==='C'),nu=IAR.reduce((a,x)=>a+x.ubis.length,0),nc=IAR.reduce((a,x)=>a+x.ubis.filter(u=>u in x.cont).length,0);
   const vf=F.reduce((a,x)=>a+(x.v||0),0),vs=Sb.reduce((a,x)=>a+(x.v||0),0);
   const pv=IAR.filter(x=>x.v).slice().sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)),tv=pv.reduce((a,x)=>a+Math.abs(x.v),0);let acc=0;const h50=pv.findIndex(x=>(acc+=Math.abs(x.v))>=tv*.5-1e-9)+1;acc=0;const h70=pv.findIndex(x=>(acc+=Math.abs(x.v))>=tv*.7-1e-9)+1;
-  $('ia_kpi').innerHTML=[['Materiales a auditar',IAR.length],['Explican 50% / 70% del $',tv?h50+' / '+h70+' códigos':'–'],['Cuadran',Cu.length],['Con faltante',F.length],['Con sobrante',Sb.length],['Exactitud',IAR.length?Math.round(Cu.length/IAR.length*100)+'%':'–'],
+  $('ia_kpi').innerHTML=[['Materiales a auditar',IAR.length],['Cuadran',Cu.length],['Con faltante',F.length],['Con sobrante',Sb.length],['Exactitud',IAR.length?Math.round(Cu.length/IAR.length*100)+'%':'–'],
     ['Ubicaciones contadas',nc+' de '+nu],['$ faltante',peso(vf)],['$ sobrante',peso(vs)],['$ neto',peso(vf+vs)]].map(([a,b])=>'<div class="kpi"><span>'+a+'</span><b>'+b+'</b></div>').join('');
   const fe=$('ia_fe').value,EL={F:['s1','Falta'],S:['s3','Sobra'],C:['s0','Cuadra']};
   const rows=IAR.filter(x=>!fe||(fe==='P'?x.sinC.length:x.est===fe));
-  $('ia_tb').innerHTML=rows.map((x,i)=>'<tr><td><span class="pill '+EL[x.est][0]+'">'+EL[x.est][1]+'</span></td><td>'+esc(x.it.cod)+'</td><td>'+esc(x.it.desc)+'</td><td>'+esc(x.it.conf)+'</td><td>'+esc(x.it.tam)+'</td><td>'+esc(x.it.ori)+'</td><td class="note">'+esc(x.tb.join(', '))+'</td><td class="n">'+fmt(x.tAx)+'</td><td class="n">'+fmt(x.tC)+'</td><td class="n"><b>'+fmt(x.dif)+'</b></td><td class="n">'+(x.v==null?'sin precio':peso(x.v))+'</td><td class="n">'+x.ubis.filter(u=>u in x.cont).length+' de '+x.ubis.length+'</td><td><button class="btn" data-iv="'+IAR.indexOf(x)+'">Ver</button></td></tr>'+
-    '<tr class="sub" id="iad'+IAR.indexOf(x)+'" hidden><td></td><td colspan="12"><table><tr><th>Ubicación</th><th class="n">AX</th><th class="n">Contado</th><th class="n">Dif.</th></tr>'+x.ubis.map(u=>'<tr><td>'+esc(u)+'</td><td class="n">'+fmt(x.ax[u]||0)+'</td><td class="n">'+(u in x.cont?fmt(x.cont[u]):'<span class="note">sin contar</span>')+'</td><td class="n">'+(u in x.cont?fmt(x.cont[u]-(x.ax[u]||0)):'')+'</td></tr>').join('')+'</table>'+
-    '<div class="row" style="margin-top:6px"><button class="btn" data-ix="'+IAR.indexOf(x)+'">Quitar de la lista</button></div></td></tr>').join('')||'<tr><td colspan="13">'+(S.aud.items.length?'Nada con ese filtro.':'Agrega materiales con el buscador o sube el Excel de auditoría.')+'</td></tr>';
+  $('ia_tb').innerHTML=rows.map((x,i)=>'<tr><td><span class="pill '+EL[x.est][0]+'">'+EL[x.est][1]+'</span></td><td>'+esc(x.it.cod)+'</td><td>'+esc(x.it.desc)+'</td><td>'+esc(x.it.conf)+'</td><td>'+esc(x.it.tam)+'</td><td>'+esc(x.it.ori)+'</td><td class="note">'+esc(x.tb.join(', '))+'</td><td class="n">'+fmt(x.tAx)+'</td><td class="n">'+fmt(x.tC)+'</td><td class="n"><b>'+fmt(x.dif)+'</b></td><td class="n">'+(x.v==null?'sin precio':peso(x.v))+'</td><td class="n">'+x.ubis.filter(u=>u in x.cont).length+' de '+x.ubis.length+'</td><td class="note">'+(()=>{const P=ubiPosibles(x.it,4);return P.lista.map(o=>esc(o.u)+(o.vac?' (vacía)':' ('+fmt(o.ml)+' ML)')).join('<br>')||'sin espacio en su pasillo';})()+'</td><td><button class="btn" data-iv="'+IAR.indexOf(x)+'">Ver</button></td></tr>'+
+    '<tr class="sub" id="iad'+IAR.indexOf(x)+'" hidden><td></td><td colspan="13"><table><tr><th>Ubicación</th><th class="n">AX</th><th class="n">Contado</th><th class="n">Dif.</th></tr>'+x.ubis.map(u=>'<tr><td>'+esc(u)+'</td><td class="n">'+fmt(x.ax[u]||0)+'</td><td class="n">'+(u in x.cont?fmt(x.cont[u]):'<span class="note">sin contar</span>')+'</td><td class="n">'+(u in x.cont?fmt(x.cont[u]-(x.ax[u]||0)):'')+'</td></tr>').join('')+'</table>'+
+    (()=>{const P=ubiPosibles(x.it,30);return '<p class="note" style="margin:8px 0 4px"><b>Ubicaciones posibles</b> ('+(P.ok?rango(P.ok):'cualquier pasillo')+', vacías o con menos de '+P.lim+' ML): '+(P.lista.map(o=>esc(o.u)+(o.vac?' vacía':' '+fmt(o.ml)+' ML'+(o.mismo?' del mismo código':''))).join(' · ')||'ninguna')+'</p>';})()+
+    '<div class="row" style="margin-top:6px"><button class="btn" data-ix="'+IAR.indexOf(x)+'">Quitar de la lista</button></div></td></tr>').join('')||'<tr><td colspan="14">'+(S.aud.items.length?'Nada con ese filtro.':'Agrega materiales con el buscador o sube el Excel de auditoría.')+'</td></tr>';
   $('ia_m').textContent=(usaDisp?'AX: disponible cargado el '+fdm(S.aud.fdisp)+' ('+S.aud.disp.length+' líneas).':'AX: se usa el stock AX de los conteos (no has subido el disponible).')+(f0?' Conteos desde el '+fdm(f0)+'.':' Conteos: el último de cada ubicación.');}
 $('ia_fe').addEventListener('change',auditoriaInv);
 $('ia_tb').addEventListener('click',async ev=>{const e=ev.target.dataset;if(e.iv!=null){const r=$('iad'+e.iv);r.hidden=!r.hidden;return;}
   if(e.ix!=null){const k=mkey(IAR[+e.ix].it);S.aud.items=S.aud.items.filter(x=>mkey(x)!==k);await guardaAud();auditoriaInv();}});
 $('ia_x').addEventListener('click',()=>{const EL={F:'Falta',S:'Sobra',C:'Cuadra'};
-  const R=[['Estado','Código','Descripción','Configuración','Tamaño','Color','TBD','AX total','Contado total','Diferencia ML','Precio ML','$ diferencia','Ubicaciones contadas','Ubicaciones sin contar'],...IAR.map(x=>[EL[x.est],x.it.cod,x.it.desc,x.it.conf,x.it.tam,x.it.ori,x.tb.join(', '),x.tAx,x.tC,x.dif,x.p??'',x.v??'',x.ubis.filter(u=>u in x.cont).length+' de '+x.ubis.length,x.sinC.join(', ')])];
+  const R=[['Estado','Código','Descripción','Configuración','Tamaño','Color','TBD','AX total','Contado total','Diferencia ML','Precio ML','$ diferencia','Ubicaciones contadas','Ubicaciones sin contar','Ubicaciones posibles'],...IAR.map(x=>[EL[x.est],x.it.cod,x.it.desc,x.it.conf,x.it.tam,x.it.ori,x.tb.join(', '),x.tAx,x.tC,x.dif,x.p??'',x.v??'',x.ubis.filter(u=>u in x.cont).length+' de '+x.ubis.length,x.sinC.join(', '),ubiPosibles(x.it,10).lista.map(o=>o.u+(o.vac?' (vacía)':' ('+o.ml+' ML)')).join(', ')])];
   const D=[['Código','Configuración','Tamaño','Color','Ubicación','AX','Contado','Diferencia'],...IAR.flatMap(x=>x.ubis.map(u=>[x.it.cod,x.it.conf,x.it.tam,x.it.ori,u,x.ax[u]||0,u in x.cont?x.cont[u]:'sin contar',u in x.cont?x.cont[u]-(x.ax[u]||0):'']))];
   const k=$('ia_kpi').innerText.split('\n');const K=[];for(let i=0;i<k.length-1;i+=2)K.push([k[i],k[i+1]]);
   bajar('Inventario de auditoría '+hoyTxt()+'.xlsx',[['KPI',[['Indicador','Valor'],...K]],['Por material',R],['Por ubicación',D]]);});
