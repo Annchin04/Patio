@@ -164,7 +164,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div class="scroll"><table><thead><tr><th>Ubicación</th><th>TBD</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>Alm.</th><th class="n">AX</th><th class="n">Contado</th><th class="n">Dif.</th><th class="n">$ ML</th><th class="n">$ Dif.</th></tr></thead><tbody id="audB"></tbody></table></div>
 <div class="top" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
 <div class="box" style="margin:0"><h3 style="font-size:18px">Por diámetro</h3><table><tbody id="audD"></tbody></table></div>
-<div class="box" style="margin:0"><h3 style="font-size:18px">Por código</h3><div class="scroll" style="max-height:320px"><table><tbody id="audC"></tbody></table></div></div>
+<div class="box" style="margin:0"><h3 style="font-size:18px">Por código (Pareto del dinero)</h3><p class="note" id="audP" style="margin:0 0 6px"></p><div class="scroll" style="max-height:320px"><table><tbody id="audC"></tbody></table></div></div>
 </div>
 <div class="box" style="margin-top:22px;padding:14px" id="ia">
 <h2 style="margin-top:0">Inventario de auditoría</h2>
@@ -669,7 +669,11 @@ function auditoria(){
   $('audB').innerHTML=AUD.map(x=>'<tr><td>'+esc(x.ubi)+'</td><td>'+esc(x.tbd)+'</td><td>'+esc(x.cod)+'</td><td>'+esc(x.desc)+'</td><td>'+esc(x.conf)+'</td><td>'+esc(x.tam)+'</td><td>'+esc(x.ori)+'</td><td>'+esc(x.alm)+'</td><td class="n">'+fmt(x.ax)+'</td><td class="n">'+fmt(x.fis)+'</td><td class="n">'+fmt(x.dif)+'</td><td class="n">'+peso(x.p)+'</td><td class="n">'+peso(x.v)+'</td></tr>').join('');
   const by=(k)=>{const o={};for(const x of AUD){const key=k(x);const r=o[key]||(o[key]={ml:0,v:0});r.ml+=x.dif;r.v+=x.v||0;}return Object.entries(o);};
   $('audD').innerHTML='<tr><th>Diámetro</th><th class="n">ML</th><th class="n">$</th></tr>'+by(x=>x.d==null?'?':x.d+'"').sort((a,b)=>parseFloat(a[0])-parseFloat(b[0])).map(([k,r])=>'<tr><td>'+esc(k)+'</td><td class="n">'+fmt(r.ml)+'</td><td class="n">'+peso(r.v)+'</td></tr>').join('')+'<tr><th>Total</th><th class="n">'+fmt(AUD.reduce((a,x)=>a+x.dif,0))+'</th><th class="n">'+peso(tot)+'</th></tr>';
-  $('audC').innerHTML='<tr><th>Código</th><th class="n">ML</th><th class="n">$</th></tr>'+by(x=>x.cod).sort((a,b)=>a[1].v-b[1].v).map(([k,r])=>'<tr><td>'+esc(k)+'</td><td class="n">'+fmt(r.ml)+'</td><td class="n">'+peso(r.v)+'</td></tr>').join('');
+  const pc=by(x=>x.cod).map(([k,r])=>[k,r]).sort((a,b)=>Math.abs(b[1].v)-Math.abs(a[1].v)),tA=pc.reduce((a,[,r])=>a+Math.abs(r.v),0);let ac=0;
+  const par=pc.map(([k,r])=>{ac+=Math.abs(r.v);return[k,r,tA?Math.abs(r.v)/tA:0,tA?ac/tA:0];});
+  const hasta=p=>{const i=par.findIndex(x=>x[3]>=p-1e-9);return i<0?par.length:i+1;};
+  $('audP').innerHTML=tA?'<b>'+hasta(.5)+'</b> código'+(hasta(.5)>1?'s explican':' explica')+' el 50% del dinero en diferencias · <b>'+hasta(.7)+'</b> el 70% · <b>'+hasta(.8)+'</b> el 80% (de '+par.length+').':'';
+  $('audC').innerHTML='<tr><th>Código</th><th class="n">ML</th><th class="n">$</th><th class="n">%</th><th class="n">% acum.</th></tr>'+par.map(([k,r,p1,p2],i)=>'<tr'+(i<hasta(.7)?' style="background:color-mix(in srgb,var(--org) 14%,transparent)"':'')+'><td>'+esc(k)+'</td><td class="n">'+fmt(r.ml)+'</td><td class="n">'+peso(r.v)+'</td><td class="n">'+Math.round(p1*100)+'%</td><td class="n">'+Math.round(p2*100)+'%</td></tr>').join('');
 }
 
 let SIN=[];
@@ -978,7 +982,7 @@ const hm=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+
 function hhee(c){const a=hm(c.hl),b=hm(c.ht)??a;if(a==null)return{j:'',min:0};const d=new Date(c.fe+'T12:00').getDay(),j1=hm($('i_j1').value)||480,j2=hm($('i_j2').value)||1020;
   if(d===0||d===6)return{j:'HHEE (fin de semana)',min:Math.max(0,b-a)};
   const fuera=Math.max(0,Math.min(b,j1)-a)+Math.max(0,b-Math.max(a,j2));return{j:fuera?(fuera>=b-a&&b>a?'HHEE':'Día hábil + HHEE'):'Día hábil',min:fuera};}
-async function impInit(){
+async function impInit(){S.imp.forEach(im=>{if(!im.prov){const p=provDe(im);if(p)im.prov=p;}});
   if(PLANT_RP===null){try{const d=await S.db.doc('plantillas/rp0024').get();PLANT_RP=d.exists?d.data():false;}catch(e){PLANT_RP=false;}}
   $('i_pm').textContent=PLANT_RP?'Plantilla cargada ('+PLANT_RP.nombre+').':'Aún no hay plantilla: el RP-0024 se descargará con formato simple.';
   $('i_sel').innerHTML='<option value="">— Elige una importación —</option>'+S.imp.slice().reverse().map(im=>'<option value="'+im.id+'">'+esc(im.pc+' · '+im.prov+' · '+estImp(im))+'</option>').join('');
@@ -990,9 +994,10 @@ function avisoDes(im,i,ubi){if(!ubi)return'';const l=im.lin[i],w=[];const ok=pas
   if(VAC().has(ubi))w.push('ubicación a vaciar');
   const cods=new Set(LAST.filter(L=>L.ubi===ubi&&Number(L.fis||0)>0&&!nz(L.cod)).map(L=>cmp(L.cod)));
   im.lin.forEach((x,j)=>{if((x.des||[]).some(d=>d.ubi===ubi))cods.add(cmp(x.cod));});cods.add(cmp(l.cod));
-  if(cods.size>2)w.push('quedaría con '+cods.size+' códigos (máximo 2)');
+  if(cods.size>2&&!['PA-07','PA-24'].includes(pasilloDe(ubi)))w.push('quedaría con '+cods.size+' códigos (máximo 2)');
   return w.length?'<div class="note" style="color:var(--red)">⚠ '+w.join(' · ')+'</div>':'';}
-function pintaLista(){const q=cmp($('i_q').value),fe=$('i_fe2').value,cols=[...new Set(S.imp.flatMap(im=>Object.keys(im.info||{})))].slice(0,8);
+const provDe=im=>{if(im.prov)return im.prov;const e=Object.entries(im.info||{}).filter(([k])=>LPR.test(k));const n=e.find(([k])=>/nombre|raz/i.test(k))||e.find(([k])=>!/cuenta|c[oó]digo|id/i.test(k))||e[0];return n?n[1]:'';};
+function pintaLista(){S.imp.forEach(im=>{if(!im.prov){const p=provDe(im);if(p)im.prov=p;}});const q=cmp($('i_q').value),fe=$('i_fe2').value,cols=[...new Set(S.imp.flatMap(im=>Object.keys(im.info||{})))].slice(0,8);
   $('i_alln').textContent=S.imp.length;
   $('i_allh').innerHTML='<tr><th>PC</th><th>Proveedor</th>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'<th>Estado</th><th></th></tr>';
   const rows=S.imp.filter(im=>(!q||cmp(im.pc+im.prov).includes(q))&&(!fe||estImp(im)===fe));
@@ -1001,12 +1006,12 @@ function pintaLista(){const q=cmp($('i_q').value),fe=$('i_fe2').value,cols=[...n
     return '<tr><td>'+esc(im.pc)+'</td><td>'+esc(im.prov)+'</td>'+cols.map(c=>'<td>'+esc((im.info||{})[c]??'')+'</td>').join('')+'<td><span class="pill '+C[e]+'">'+e+(e==='En recepción'&&tq?' '+Math.round(tr/tq*100)+'%':'')+'</span></td><td><button class="btn" data-io="'+im.id+'">Abrir</button></td></tr>';}).join('')||'<tr><td colspan="'+(cols.length+4)+'">Sin importaciones. Carga tu lista en Excel.</td></tr>';}
 $('i_q').addEventListener('input',pintaLista);$('i_fe2').addEventListener('change',pintaLista);
 $('i_all').addEventListener('click',ev=>{const id=ev.target.dataset.io;if(!id)return;IMP=S.imp.find(x=>x.id===id);$('i_sel').value=id;pintaImp();$('i_form').scrollIntoView({block:'start'});});
-const LPC=/^(PC|P\.?\s?COMPRA|PEDIDO( DE COMPRA)?|N[°º]?\s?PC|IMPORTACI[OÓ]N|N[°º]?\s?IMPORTACI[OÓ]N|ORDEN( DE COMPRA)?|OC)$/i,LPR=/^PROVEEDOR|^NOMBRE PROVEEDOR/i;
+const LPC=/^(PC|P\.?\s?COMPRA|PEDIDO( DE COMPRA)?|N[°º]?\s?PC|IMPORTACI[OÓ]N|N[°º]?\s?IMPORTACI[OÓ]N|ORDEN( DE COMPRA)?|OC)$/i,LPR=/proveedor|vendor|supplier|raz[oó]n social|fabricante/i;
 $('i_lista').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const m=$('i_m');
   try{const X=await xlsx(),wb=X.read(await f.arrayBuffer(),{cellDates:true});let n=0,a2=0,ok=false;
     for(const sn of wb.SheetNames){const a=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:false,dateNF:'dd-mm-yyyy'});
       const h=a.findIndex(r=>r.some(x=>LPC.test(String(x).trim())));if(h<0)continue;ok=true;
-      const H=a[h].map(x=>String(x).trim()),ip=H.findIndex(x=>LPC.test(x)),iv=H.findIndex(x=>LPR.test(x));
+      const H=a[h].map(x=>String(x).trim()),ip=H.findIndex(x=>LPC.test(x)),ivs=H.map((x,i)=>LPR.test(x)?i:-1).filter(i=>i>=0),iv=ivs.find(i=>/nombre|raz/i.test(H[i]))??ivs.find(i=>!/cuenta|c[oó]digo|id/i.test(H[i]))??ivs[0]??-1;
       for(const r of a.slice(h+1)){const pc=String(r[ip]||'').trim();if(!pc)continue;const info={};H.forEach((k,i)=>{if(k&&i!==ip&&i!==iv&&String(r[i]).trim()!=='')info[k]=String(r[i]).trim();});
         let im=S.imp.find(x=>cmp(x.pc)===cmp(pc));if(im){im.info={...(im.info||{}),...info};if(iv>=0&&r[iv])im.prov=String(r[iv]).trim();a2++;}
         else{S.imp.push({id:uid(),pc,prov:iv>=0?String(r[iv]||'').trim():'',viajes:'',iv:'',cre:hoyTxt(),info,lin:[],cam:[]});n++;}}}
@@ -1040,17 +1045,18 @@ $('i_li').addEventListener('click',ev=>{const e=ev.target.dataset;
   const i=e.lx;if(i==null)return;if(IMP.cam.some(c=>c.rec.some(r=>r.li===+i))){alert('Esta línea ya tiene material recibido.');return;}IMP.lin.splice(+i,1);pintaImp();});
 $('i_addl').addEventListener('click',()=>{IMP.lin.push({cod:'',desc:'',conf:'',tam:'',col:'',umb:'ML',alm:'1201',q:0,obs:''});pintaImp();});
 const AXH={'Código de artículo':'cod','Codigo Articulo':'cod','Nombre del artículo':'desc','Nombre Articulo':'desc','Configuración':'conf','Tamaño':'tam','Color':'col','Cantidad':'q','Material PC':'q','Unidad':'umb','UMB':'umb','Almacén':'alm','Almacen':'alm','Pedido de compra':'pc'};
-function lineasAX(a){const h=a.findIndex(r=>r.some(x=>AXH[String(x).trim()]==='cod'));if(h<0)return null;const H=a[h].map(x=>AXH[String(x).trim()]),seen=new Set(),out=[];let pc='';
+function lineasAX(a){const r0=lineasAX0(a);if(!r0)return r0;const n=r0.lin.length;r0.lin=r0.lin.filter(l=>/^03P/i.test(l.cod));r0.omit=n-r0.lin.length;return r0;}
+function lineasAX0(a){const h=a.findIndex(r=>r.some(x=>AXH[String(x).trim()]==='cod'));if(h<0)return null;const H=a[h].map(x=>AXH[String(x).trim()]),seen=new Set(),out=[];let pc='';
   for(const r of a.slice(h+1)){const o={};H.forEach((k,i)=>{if(k&&!(k in o))o[k]=r[i];});if(!o.cod)continue;pc=pc||o.pc||'';
     const u=String(o.umb||'ML').toUpperCase();out.push({cod:String(o.cod).trim(),desc:String(o.desc||'').trim(),conf:String(o.conf||'').trim(),tam:String(o.tam||'').trim(),col:String(o.col||'').trim(),umb:u==='UN'?'UN':u,alm:String(o.alm||'1201').trim(),q:Number(String(o.q||0).replace(/\./g,'').replace(',','.'))||0,obs:''});}
   return{lin:out,pc};}
 $('i_ax').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{const X=await xlsx(),wb=X.read(await f.arrayBuffer());let r=null;
   for(const n of wb.SheetNames){r=lineasAX(X.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true}));if(r&&r.lin.length)break;}
   if(!r||!r.lin.length){$('i_m').textContent='No encontré la columna "Código de artículo".';return;}
-  IMP.lin=IMP.lin.concat(r.lin);if(!IMP.pc&&r.pc)IMP.pc=r.pc;$('i_m').textContent=r.lin.length+' líneas agregadas desde '+f.name+'.';pintaImp();}catch(e){$('i_m').textContent='No pude leer el archivo: '+(e.message||e);}ev.target.value='';});
+  IMP.lin=IMP.lin.concat(r.lin);if(!IMP.pc&&r.pc)IMP.pc=r.pc;$('i_m').textContent=r.lin.length+' líneas 03P agregadas desde '+f.name+(r.omit?' ('+r.omit+' de otros prefijos no se consideran)':'')+'.';pintaImp();}catch(e){$('i_m').textContent='No pude leer el archivo: '+(e.message||e);}ev.target.value='';});
 $('i_pega').addEventListener('click',()=>{const t=$('i_pt');if(t.hidden){t.hidden=false;t.focus();return;}
   const r=lineasAX(t.value.split(/\r?\n/).map(l=>l.split('\t')));if(!r||!r.lin.length){$('i_m').textContent='No encontré la fila de encabezados con "Código de artículo".';return;}
-  IMP.lin=IMP.lin.concat(r.lin);if(!IMP.pc&&r.pc)IMP.pc=r.pc;t.value='';t.hidden=true;$('i_m').textContent=r.lin.length+' líneas agregadas.';pintaImp();});
+  IMP.lin=IMP.lin.concat(r.lin);if(!IMP.pc&&r.pc)IMP.pc=r.pc;t.value='';t.hidden=true;$('i_m').textContent=r.lin.length+' líneas 03P agregadas'+(r.omit?' ('+r.omit+' de otros prefijos no se consideran)':'')+'.';pintaImp();});
 $('i_save').addEventListener('click',async()=>{if(!IMP)return;if(!IMP.pc){$('i_m').textContent='Falta el PC.';return;}await guardaImp();$('i_m').textContent='Guardado.';impInit();});
 $('i_del').addEventListener('click',async()=>{if(!IMP||!confirm('¿Borrar la importación '+IMP.pc+' con sus camiones?'))return;S.imp=S.imp.filter(x=>x!==IMP);IMP=null;await guardaImp();impInit();});
 /* texto o dictado */
@@ -1239,7 +1245,8 @@ function auditoriaInv(){
   IAR.sort((a,b)=>({F:0,S:1,C:2}[a.est]-{F:0,S:1,C:2}[b.est])||((a.v??0)-(b.v??0))*(a.est==='F'?1:-1));
   const F=IAR.filter(x=>x.est==='F'),Sb=IAR.filter(x=>x.est==='S'),Cu=IAR.filter(x=>x.est==='C'),nu=IAR.reduce((a,x)=>a+x.ubis.length,0),nc=IAR.reduce((a,x)=>a+x.ubis.filter(u=>u in x.cont).length,0);
   const vf=F.reduce((a,x)=>a+(x.v||0),0),vs=Sb.reduce((a,x)=>a+(x.v||0),0);
-  $('ia_kpi').innerHTML=[['Materiales a auditar',IAR.length],['Cuadran',Cu.length],['Con faltante',F.length],['Con sobrante',Sb.length],['Exactitud',IAR.length?Math.round(Cu.length/IAR.length*100)+'%':'–'],
+  const pv=IAR.filter(x=>x.v).slice().sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)),tv=pv.reduce((a,x)=>a+Math.abs(x.v),0);let acc=0;const h50=pv.findIndex(x=>(acc+=Math.abs(x.v))>=tv*.5-1e-9)+1;acc=0;const h70=pv.findIndex(x=>(acc+=Math.abs(x.v))>=tv*.7-1e-9)+1;
+  $('ia_kpi').innerHTML=[['Materiales a auditar',IAR.length],['Explican 50% / 70% del $',tv?h50+' / '+h70+' códigos':'–'],['Cuadran',Cu.length],['Con faltante',F.length],['Con sobrante',Sb.length],['Exactitud',IAR.length?Math.round(Cu.length/IAR.length*100)+'%':'–'],
     ['Ubicaciones contadas',nc+' de '+nu],['$ faltante',peso(vf)],['$ sobrante',peso(vs)],['$ neto',peso(vf+vs)]].map(([a,b])=>'<div class="kpi"><span>'+a+'</span><b>'+b+'</b></div>').join('');
   const fe=$('ia_fe').value,EL={F:['s1','Falta'],S:['s3','Sobra'],C:['s0','Cuadra']};
   const rows=IAR.filter(x=>!fe||(fe==='P'?x.sinC.length:x.est===fe));
