@@ -44,6 +44,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;color:#111}
 .s0,.s2{background:var(--grn);color:#fff}.s1{background:var(--red);color:#fff}.s3{background:var(--org)}.s-1{background:var(--yel)}
 section[hidden]{display:none}
+tr.sub td{background:var(--bg);border-bottom:1px dashed var(--line)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:6px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}.kpi span{display:block;font-size:13px;color:var(--mute)}.kpi b{font:700 26px "Inter Tight",sans-serif}
 textarea{font:inherit;font-size:16px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
@@ -230,16 +231,21 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 
 <section id="importaciones" class="band" hidden>
 <h2>Importaciones · RP-0024</h2>
-<div class="row" style="margin:6px 0 12px"><select id="i_sel" style="min-width:260px"></select><button class="btn" id="i_new">+ Nueva importación (PC)</button><span class="note" id="i_m"></span></div>
+<div class="row" style="margin:6px 0 8px"><select id="i_sel" style="min-width:260px"></select><button class="btn" id="i_new">+ Nueva importación (PC)</button>
+<label class="btn" style="display:inline-flex;align-items:center">Cargar lista de importaciones (Excel)<input type="file" id="i_lista" accept=".xlsx,.xls,.csv" hidden></label><span class="note" id="i_m"></span></div>
+<details class="box" style="padding:12px;margin-top:6px" id="i_alld"><summary>Todas las importaciones (<span id="i_alln">0</span>)</summary>
+<div class="row" style="margin:8px 0"><input id="i_q" placeholder="Buscar PC o proveedor" style="flex:1 1 240px"><select id="i_fe2"><option value="">Todos los estados</option><option>Sin detalle</option><option>Por llegar</option><option>En recepción</option><option>Completa</option></select></div>
+<div class="scroll" style="max-height:50vh"><table><thead id="i_allh"></thead><tbody id="i_all"></tbody></table></div></details>
 <div id="i_form" class="box" style="padding:12px" hidden>
 <div class="mgrid">
 <label>PC<input id="i_pc" placeholder="PC00043278"></label>
 <label>Proveedor<input id="i_pr" placeholder="CUMIC STEEL LIMITED"></label>
 <label>Cantidad de viajes<input id="i_vi" type="number" min="0"></label>
 </div>
+<div id="i_info" class="note" style="margin-top:6px"></div>
 <label class="lbl">Inspección visual logística<textarea id="i_iv" rows="2"></textarea></label>
 <h3 style="font-size:17px;margin:14px 0 6px">Líneas del PC</h3>
-<p class="note" style="margin:0 0 6px">Sube el Excel exportado de AX con las líneas del PC, o pega las filas copiadas de AX (con encabezados). También puedes agregar líneas a mano.</p>
+<p class="note" style="margin:0 0 6px">Sube el Excel de esta importación (exportado de AX), o pega las filas copiadas de AX con sus encabezados. También puedes agregar líneas a mano.<br>Con <b>+ Ubicación</b> repartes una línea en varias ubicaciones: cada ubicación será <b>una fila más</b> en el RP-0024.</p>
 <div class="row"><input type="file" id="i_ax" accept=".xlsx,.xls,.csv"><button class="btn" id="i_pega">Pegar desde AX</button><button class="btn" id="i_addl">+ Línea a mano</button></div>
 <textarea id="i_pt" rows="4" hidden placeholder="Pega aquí las filas copiadas de AX, con la fila de encabezados"></textarea>
 <div class="scroll" style="margin-top:8px"><table><thead><tr><th>#</th><th>Código</th><th>Nombre</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>UMB</th><th>Alm.</th><th class="n">Material PC</th><th class="n">Recibido</th><th class="n">Dif.</th><th class="n">%</th><th>Ubicación destino</th><th>Observaciones</th><th></th></tr></thead><tbody id="i_li"></tbody></table></div>
@@ -841,6 +847,9 @@ $('r_hi').addEventListener('click',async ev=>{const e=ev.target.dataset,r=S.req.
 /* ---------- IMPORTACIONES / RP-0024 ---------- */
 S.imp=[];let IMP=null,PLANT_RP=null;
 const guardaImp=()=>S.db.doc('importaciones/lista').set({items:S.imp});
+function estImp(im){if(!im.lin.length)return'Sin detalle';const tq=im.lin.reduce((a,l)=>a+Number(l.q||0),0),tr=im.lin.reduce((a,l,i)=>a+recLinea(im,i),0);
+  return!im.cam.length?'Por llegar':tq&&tr>=tq?'Completa':'En recepción';}
+const recUbi=(im,i,u)=>im.cam.reduce((t,c)=>t+c.rec.filter(r=>r.li===i&&(r.ubi||'')===(u||'')).reduce((a,r)=>a+Number(r.q||0),0),0);
 const recLinea=(im,i)=>im.cam.reduce((t,c)=>t+c.rec.filter(r=>r.li===i).reduce((a,r)=>a+Number(r.q||0),0),0);
 const ubiLinea=(im,i)=>{const m={};for(const c of im.cam)for(const r of c.rec)if(r.li===i&&r.ubi){m[r.ubi]=(m[r.ubi]||0)+Number(r.q||0);}const k=Object.keys(m);return k.length===1?k[0]+(Object.values(m)[0]?'':''):k.map(u=>u+': '+fmt(m[u])+' ML').join(' / ');};
 const hm=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null;};
@@ -850,25 +859,53 @@ function hhee(c){const a=hm(c.hl),b=hm(c.ht)??a;if(a==null)return{j:'',min:0};co
 async function impInit(){
   if(PLANT_RP===null){try{const d=await S.db.doc('plantillas/rp0024').get();PLANT_RP=d.exists?d.data():false;}catch(e){PLANT_RP=false;}}
   $('i_pm').textContent=PLANT_RP?'Plantilla cargada ('+PLANT_RP.nombre+').':'Aún no hay plantilla: el RP-0024 se descargará con formato simple.';
-  $('i_sel').innerHTML='<option value="">— Elige una importación —</option>'+S.imp.slice().reverse().map(im=>'<option value="'+im.id+'">'+esc(im.pc+' · '+im.prov)+'</option>').join('');
+  $('i_sel').innerHTML='<option value="">— Elige una importación —</option>'+S.imp.slice().reverse().map(im=>'<option value="'+im.id+'">'+esc(im.pc+' · '+im.prov+' · '+estImp(im))+'</option>').join('');
   if(IMP)$('i_sel').value=IMP.id;pintaImp();cargarMae();}
-function pintaImp(){$('i_form').hidden=!IMP;$('i_cam').hidden=!IMP||!IMP.lin.length;if(!IMP)return;
+function pintaLista(){const q=cmp($('i_q').value),fe=$('i_fe2').value,cols=[...new Set(S.imp.flatMap(im=>Object.keys(im.info||{})))].slice(0,8);
+  $('i_alln').textContent=S.imp.length;
+  $('i_allh').innerHTML='<tr><th>PC</th><th>Proveedor</th>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'<th>Estado</th><th></th></tr>';
+  const rows=S.imp.filter(im=>(!q||cmp(im.pc+im.prov).includes(q))&&(!fe||estImp(im)===fe));
+  const C={'Sin detalle':'s-1','Por llegar':'s3','En recepción':'s3','Completa':'s0'};
+  $('i_all').innerHTML=rows.map(im=>{const e=estImp(im),tq=im.lin.reduce((a,l)=>a+Number(l.q||0),0),tr=im.lin.reduce((a,l,i)=>a+recLinea(im,i),0);
+    return '<tr><td>'+esc(im.pc)+'</td><td>'+esc(im.prov)+'</td>'+cols.map(c=>'<td>'+esc((im.info||{})[c]??'')+'</td>').join('')+'<td><span class="pill '+C[e]+'">'+e+(e==='En recepción'&&tq?' '+Math.round(tr/tq*100)+'%':'')+'</span></td><td><button class="btn" data-io="'+im.id+'">Abrir</button></td></tr>';}).join('')||'<tr><td colspan="'+(cols.length+4)+'">Sin importaciones. Carga tu lista en Excel.</td></tr>';}
+$('i_q').addEventListener('input',pintaLista);$('i_fe2').addEventListener('change',pintaLista);
+$('i_all').addEventListener('click',ev=>{const id=ev.target.dataset.io;if(!id)return;IMP=S.imp.find(x=>x.id===id);$('i_sel').value=id;pintaImp();$('i_form').scrollIntoView({block:'start'});});
+const LPC=/^(PC|P\.?\s?COMPRA|PEDIDO( DE COMPRA)?|N[°º]?\s?PC|IMPORTACI[OÓ]N|N[°º]?\s?IMPORTACI[OÓ]N|ORDEN( DE COMPRA)?|OC)$/i,LPR=/^PROVEEDOR|^NOMBRE PROVEEDOR/i;
+$('i_lista').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const m=$('i_m');
+  try{const X=await xlsx(),wb=X.read(await f.arrayBuffer(),{cellDates:true});let n=0,a2=0,ok=false;
+    for(const sn of wb.SheetNames){const a=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:false,dateNF:'dd-mm-yyyy'});
+      const h=a.findIndex(r=>r.some(x=>LPC.test(String(x).trim())));if(h<0)continue;ok=true;
+      const H=a[h].map(x=>String(x).trim()),ip=H.findIndex(x=>LPC.test(x)),iv=H.findIndex(x=>LPR.test(x));
+      for(const r of a.slice(h+1)){const pc=String(r[ip]||'').trim();if(!pc)continue;const info={};H.forEach((k,i)=>{if(k&&i!==ip&&i!==iv&&String(r[i]).trim()!=='')info[k]=String(r[i]).trim();});
+        let im=S.imp.find(x=>cmp(x.pc)===cmp(pc));if(im){im.info={...(im.info||{}),...info};if(iv>=0&&r[iv])im.prov=String(r[iv]).trim();a2++;}
+        else{S.imp.push({id:uid(),pc,prov:iv>=0?String(r[iv]||'').trim():'',viajes:'',iv:'',cre:hoyTxt(),info,lin:[],cam:[]});n++;}}}
+    if(!ok){m.textContent='No encontré una columna "PC" (o "Importación" / "Pedido de compra").';return;}
+    await guardaImp();m.textContent=n+' importaciones nuevas'+(a2?', '+a2+' actualizadas':'')+'.';$('i_alld').open=true;impInit();}catch(e){m.textContent='No pude leer la lista: '+(e.message||e);}ev.target.value='';});
+function pintaImp(){pintaLista();$('i_form').hidden=!IMP;$('i_cam').hidden=!IMP||!IMP.lin.length;if(!IMP)return;
+  $('i_info').innerHTML=Object.entries(IMP.info||{}).map(([k,v])=>'<b>'+esc(k)+':</b> '+esc(v)).join(' · ');
   $('i_pc').value=IMP.pc;$('i_pr').value=IMP.prov;$('i_vi').value=IMP.viajes||'';$('i_iv').value=IMP.iv||'';
   $('i_li').innerHTML=IMP.lin.map((l,i)=>{const r=recLinea(IMP,i),d=r-Number(l.q||0),p=l.q?Math.round(r/l.q*100):0;
     return '<tr><td>'+(i+1)+'</td>'+['cod','desc','conf','tam','col','umb','alm'].map(k=>'<td><input data-li="'+i+'" data-k="'+k+'" value="'+esc(l[k])+'"'+(k==='desc'?' style="min-width:240px"':k==='cod'?' list="dl_cod"':' style="width:'+(k==='umb'||k==='alm'?70:110)+'px"')+'></td>').join('')+
-    '<td class="n"><input data-li="'+i+'" data-k="q" type="number" step="any" value="'+esc(l.q)+'" style="width:90px"></td><td class="n">'+fmt(r)+'</td><td class="n" style="color:'+(d?'var(--red)':'inherit')+'">'+fmt(d)+'</td><td class="n">'+p+'%</td><td class="note">'+esc(ubiLinea(IMP,i))+'</td><td><input data-li="'+i+'" data-k="obs" value="'+esc(l.obs||'')+'"></td><td><button class="btn" data-lx="'+i+'">✕</button></td></tr>';}).join('')||'<tr><td colspan="15">Sin líneas todavía.</td></tr>';
+    '<td class="n"><input data-li="'+i+'" data-k="q" type="number" step="any" value="'+esc(l.q)+'" style="width:90px"></td><td class="n">'+fmt(r)+'</td><td class="n" style="color:'+(d?'var(--red)':'inherit')+'">'+fmt(d)+'</td><td class="n">'+p+'%</td><td class="note">'+esc(ubiLinea(IMP,i))+'<br><button class="btn" data-dadd="'+i+'">+ Ubicación</button></td><td><input data-li="'+i+'" data-k="obs" value="'+esc(l.obs||'')+'"></td><td><button class="btn" data-lx="'+i+'">✕</button></td></tr>'+
+    (l.des||[]).map((d2,j)=>'<tr class="sub"><td></td><td colspan="7" class="note" style="text-align:right">↳ fila '+(j+1)+' de '+l.des.length+'</td><td class="n"><input data-di="'+i+'" data-dj="'+j+'" data-k="q" type="number" step="any" value="'+esc(d2.q)+'" style="width:90px"></td><td class="n">'+fmt(recUbi(IMP,i,d2.ubi))+'</td><td></td><td></td><td><input data-di="'+i+'" data-dj="'+j+'" data-k="ubi" value="'+esc(d2.ubi)+'" placeholder="PA-12-01-0" style="width:130px"></td><td><input data-di="'+i+'" data-dj="'+j+'" data-k="obs" value="'+esc(d2.obs||'')+'"></td><td><button class="btn" data-dx="'+i+'" data-dj="'+j+'">✕</button></td></tr>').join('')+
+    ((l.des||[]).length&&Math.abs(l.des.reduce((a,x)=>a+Number(x.q||0),0)-Number(l.q||0))>0.001?'<tr class="sub"><td></td><td colspan="14" class="note" style="color:var(--red)">Repartido '+fmt(l.des.reduce((a,x)=>a+Number(x.q||0),0))+' de '+fmt(l.q)+'</td></tr>':'');}).join('')||'<tr><td colspan="15">Sin líneas todavía.</td></tr>';
   if(!IMP.lin.length)return;
   const tq=IMP.lin.reduce((a,l)=>a+Number(l.q||0),0),tr=IMP.lin.reduce((a,l,i)=>a+recLinea(IMP,i),0),he=IMP.cam.reduce((a,c)=>a+hhee(c).min,0);
   $('i_kpi').innerHTML=[['Recibido',tq?Math.round(tr/tq*100)+'%':'–'],['ML recibidos',fmt(tr)+' de '+fmt(tq)],['Viajes',IMP.cam.length+(IMP.viajes?' de '+IMP.viajes:'')],['Horas extra',fmt(Math.round(he/6)/10)+' h']].map(([a,b])=>'<div class="kpi"><span>'+a+'</span><b>'+b+'</b></div>').join('');
   if(!$('c_fe').value)$('c_fe').value=hoyTxt();
-  $('c_rec').innerHTML=IMP.lin.map((l,i)=>'<tr><td>'+esc(l.cod)+' · '+esc(l.desc).slice(0,60)+' <span class="note">'+esc(l.conf)+' '+esc(l.tam)+'</span></td><td class="n">'+fmt(Number(l.q||0)-recLinea(IMP,i))+'</td><td class="n"><input data-ci="'+i+'" data-k="q" type="number" step="any" style="width:100px"></td><td><input data-ci="'+i+'" data-k="ubi" placeholder="PA-12-01-0" style="width:130px"></td></tr>').join('');
+  $('c_rec').innerHTML=IMP.lin.map((l,i)=>'<tr><td>'+esc(l.cod)+' · '+esc(l.desc).slice(0,60)+' <span class="note">'+esc(l.conf)+' '+esc(l.tam)+'</span></td><td class="n">'+fmt(Number(l.q||0)-recLinea(IMP,i))+'</td><td class="n"><input data-ci="'+i+'" data-k="q" type="number" step="any" style="width:100px"></td><td><input data-ci="'+i+'" data-k="ubi" placeholder="PA-12-01-0" style="width:130px" list="dl_des'+i+'"'+((l.des||[]).length===1?' value="'+esc(l.des[0].ubi)+'"':'')+'><datalist id="dl_des'+i+'">'+(l.des||[]).map(d=>'<option value="'+esc(d.ubi)+'">'+fmt(d.q)+' ML</option>').join('')+'</datalist></td></tr>').join('');
   $('c_tb').innerHTML=IMP.cam.map((c,n)=>{const h=hhee(c),ml=c.rec.reduce((a,r)=>a+Number(r.q||0),0);return '<tr><td>'+(n+1)+'</td><td>'+fdm(c.fe)+'</td><td>'+esc(c.hl)+'</td><td>'+esc(c.ht)+'</td><td>'+esc(h.j)+'</td><td class="n">'+(h.min||'')+'</td><td>'+esc(c.fa)+'</td><td>'+esc(c.pa)+'</td><td class="n">'+fmt(ml)+'</td><td>'+esc(c.ob)+'</td><td><button class="btn" data-cx="'+c.id+'">Borrar</button></td></tr>';}).join('')||'<tr><td colspan="11">Aún no llegan camiones.</td></tr>';}
 $('i_sel').addEventListener('change',()=>{IMP=S.imp.find(x=>x.id===$('i_sel').value)||null;pintaImp();});
 $('i_new').addEventListener('click',()=>{IMP={id:uid(),pc:'',prov:'',viajes:'',iv:'',cre:hoyTxt(),lin:[],cam:[]};S.imp.push(IMP);impInit();$('i_pc').focus();});
 ['i_pc','i_pr','i_vi','i_iv'].forEach(i=>$(i).addEventListener('input',()=>{if(!IMP)return;IMP.pc=$('i_pc').value.trim();IMP.prov=$('i_pr').value.trim();IMP.viajes=$('i_vi').value;IMP.iv=$('i_iv').value;}));
+$('i_li').addEventListener('change',ev=>{const e=ev.target.dataset;if(e.di==null)return;const d=IMP.lin[+e.di].des[+e.dj];d[e.k]=e.k==='q'?Number(ev.target.value||0):e.k==='ubi'?ev.target.value.trim().toUpperCase():ev.target.value;pintaImp();});
 $('i_li').addEventListener('input',ev=>{const e=ev.target.dataset;if(e.li==null)return;const l=IMP.lin[+e.li];l[e.k]=e.k==='q'?Number(ev.target.value||0):ev.target.value;
   if(e.k==='cod'&&MAE){const o=MAE.find(x=>cmp(x.cod)===cmp(l.cod));if(o&&!l.desc){Object.assign(l,{desc:o.desc,conf:o.conf,tam:o.tam,col:o.ori});pintaImp();}}});
-$('i_li').addEventListener('click',ev=>{const i=ev.target.dataset.lx;if(i==null)return;if(IMP.cam.some(c=>c.rec.some(r=>r.li===+i))){alert('Esta línea ya tiene material recibido.');return;}IMP.lin.splice(+i,1);pintaImp();});
+$('i_li').addEventListener('click',ev=>{const e=ev.target.dataset;
+  if(e.dadd!=null){const l=IMP.lin[+e.dadd];l.des=l.des||[];const rest=Number(l.q||0)-l.des.reduce((a,x)=>a+Number(x.q||0),0);l.des.push({ubi:'',q:Math.max(0,rest),obs:''});pintaImp();
+    const ins=document.querySelectorAll('#i_li input[data-di="'+e.dadd+'"][data-k="ubi"]');ins[ins.length-1]&&ins[ins.length-1].focus();return;}
+  if(e.dx!=null){IMP.lin[+e.dx].des.splice(+e.dj,1);pintaImp();return;}
+  const i=e.lx;if(i==null)return;if(IMP.cam.some(c=>c.rec.some(r=>r.li===+i))){alert('Esta línea ya tiene material recibido.');return;}IMP.lin.splice(+i,1);pintaImp();});
 $('i_addl').addEventListener('click',()=>{IMP.lin.push({cod:'',desc:'',conf:'',tam:'',col:'',umb:'ML',alm:'1201',q:0,obs:''});pintaImp();});
 const AXH={'Código de artículo':'cod','Codigo Articulo':'cod','Nombre del artículo':'desc','Nombre Articulo':'desc','Configuración':'conf','Tamaño':'tam','Color':'col','Cantidad':'q','Material PC':'q','Unidad':'umb','UMB':'umb','Almacén':'alm','Almacen':'alm','Pedido de compra':'pc'};
 function lineasAX(a){const h=a.findIndex(r=>r.some(x=>AXH[String(x).trim()]==='cod'));if(h<0)return null;const H=a[h].map(x=>AXH[String(x).trim()]),seen=new Set(),out=[];let pc='';
@@ -909,19 +946,24 @@ $('c_tb').addEventListener('click',async ev=>{const id=ev.target.dataset.cx;if(!
 $('i_pf').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{const u8=new Uint8Array(await f.arrayBuffer()),z=await (await jszip()).loadAsync(u8);
   const x=await z.file('xl/worksheets/sheet1.xml').async('string');if(!/<c r="B15"/.test(x)){$('i_pm').textContent='No parece un RP-0024 (no encuentro la fila de encabezados).';return;}
   PLANT_RP={nombre:f.name,b64:b64(u8)};await S.db.doc('plantillas/rp0024').set(PLANT_RP);impInit();}catch(e){$('i_pm').textContent='No pude leer el archivo: '+(e.message||e);}ev.target.value='';});
-const filasRP=im=>im.lin.map((l,i)=>{const r=recLinea(im,i);return{l,r,ubi:ubiLinea(im,i)};});
+function filasRP(im){const out=[];im.lin.forEach((l,i)=>{const des=(l.des||[]).filter(d=>d.ubi||Number(d.q));
+  if(!des.length){out.push({l,q:Number(l.q||0),r:recLinea(im,i),ubi:ubiLinea(im,i),obs:l.obs||''});return;}
+  const plan=new Set(des.map(d=>d.ubi||''));
+  des.forEach((d,j)=>out.push({l,q:Number(d.q||0),r:recUbi(im,i,d.ubi),ubi:d.ubi,obs:[j===0?l.obs:'',d.obs].filter(Boolean).join('. ')}));
+  const extra={};for(const c of im.cam)for(const r of c.rec)if(r.li===i&&!plan.has(r.ubi||''))extra[r.ubi||'']=(extra[r.ubi||'']||0)+Number(r.q||0);
+  for(const [u,q] of Object.entries(extra))out.push({l,q:0,r:q,ubi:u,obs:'Ubicación no planificada'});});return out;}
 $('i_rp').addEventListener('click',async()=>{if(!IMP)return;const F=filasRP(IMP),tq=IMP.lin.reduce((a,l)=>a+Number(l.q||0),0),tr=F.reduce((a,f)=>a+f.r,0);
   const nombre='RP0024_Checkin_'+t0(IMP.pc||'PC')+'.xlsx';
   if(!PLANT_RP){bajar(nombre,[['Checkin',[['PROVEEDOR',IMP.prov],['PC',IMP.pc],['Cantidad de Viajes',Number(IMP.viajes)||''],['Inspección visual logística:',IMP.iv],[],['Codigo Articulo','Nombre Articulo','Configuración','Tamaño','Color','Material recibido','Material PC','Diferencia Q','UMB','% Recibido','Ubicación destino','Almacen','Observaciones'],
-    ...F.map(f=>[f.l.cod,f.l.desc,f.l.conf,f.l.tam,f.l.col,f.r,f.l.q,f.r-f.l.q,f.l.umb,f.l.q?f.r/f.l.q:'',f.ubi,f.l.alm,f.l.obs||''])]]]);return;}
+    ...F.map(f=>[f.l.cod,f.l.desc,f.l.conf,f.l.tam,f.l.col,f.r,f.q,f.r-f.q,f.l.umb,f.q?f.r/f.q:'',f.ubi,f.l.alm,f.obs])]]]);return;}
   const z=await (await jszip()).loadAsync(unb64(PLANT_RP.b64));let x=await z.file('xl/worksheets/sheet1.xml').async('string');
   const C={C12:IMP.prov,C13:IMP.pc,C14:Number(IMP.viajes)||'',C9:IMP.iv,B8:IMP.viajes?IMP.cam.length/Number(IMP.viajes):'',K14:tq?tr/tq:''};for(const [k,v] of Object.entries(C))x=ponCelda(x,k,v);
   const st=k=>((x.match(new RegExp('<c r="'+k+'16"[^>]*?\\ss="(\\d+)"'))||[])[1]||'');
   const S0={};for(const c of 'BCDEFGHIJKLMN')S0[c]=st(c);
   const cel=(c,r,v,f)=>{const s=S0[c]?' s="'+S0[c]+'"':'';if(f)return '<c r="'+c+r+'"'+s+'><f>'+f+'</f></c>';if(v===''||v==null)return '<c r="'+c+r+'"'+s+'/>';
     return typeof v==='number'?'<c r="'+c+r+'"'+s+'><v>'+v+'</v></c>':'<c r="'+c+r+'"'+s+' t="inlineStr"><is><t xml:space="preserve">'+xesc(v)+'</t></is></c>';};
-  const filas=F.map((f,i)=>{const r=16+i,al=Number(f.l.alm);return '<row r="'+r+'" spans="2:14">'+cel('B',r,f.l.cod)+cel('C',r,f.l.desc)+cel('D',r,f.l.conf)+cel('E',r,f.l.tam)+cel('F',r,f.l.col)+cel('G',r,f.r)+cel('H',r,Number(f.l.q)||0)+
-    cel('I',r,'','+G'+r+'-H'+r)+cel('J',r,f.l.umb)+cel('K',r,'','IF(H'+r+'=0,"",G'+r+'/H'+r+')')+cel('L',r,f.ubi)+cel('M',r,isNaN(al)?f.l.alm:al)+cel('N',r,f.l.obs||'')+'</row>';}).join('');
+  const filas=F.map((f,i)=>{const r=16+i,al=Number(f.l.alm);return '<row r="'+r+'" spans="2:14">'+cel('B',r,f.l.cod)+cel('C',r,f.l.desc)+cel('D',r,f.l.conf)+cel('E',r,f.l.tam)+cel('F',r,f.l.col)+cel('G',r,f.r)+cel('H',r,f.q)+
+    cel('I',r,'','+G'+r+'-H'+r)+cel('J',r,f.l.umb)+cel('K',r,'','IF(H'+r+'=0,"",G'+r+'/H'+r+')')+cel('L',r,f.ubi)+cel('M',r,isNaN(al)?f.l.alm:al)+cel('N',r,f.obs)+'</row>';}).join('');
   x=x.replace(/<row r="(1[6-9]|[2-9]\d|\d{3,})"[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g,'').replace('</sheetData>',filas+'</sheetData>');
   x=x.replace(/<dimension ref="[^"]*"\/>/,'<dimension ref="B6:N'+Math.max(16,15+F.length)+'"/>');
   z.file('xl/worksheets/sheet1.xml',x);
@@ -932,9 +974,9 @@ $('i_rp').addEventListener('click',async()=>{if(!IMP)return;const F=filasRP(IMP)
   const out=await z.generateAsync({type:'uint8array',compression:'DEFLATE'});await (await claude.use('downloads')).save({filename:nombre,data:out});});
 $('i_inf').addEventListener('click',()=>{if(!IMP)return;const F=filasRP(IMP),tq=IMP.lin.reduce((a,l)=>a+Number(l.q||0),0),tr=F.reduce((a,f)=>a+f.r,0),he=IMP.cam.reduce((a,c)=>a+hhee(c).min,0);
   const R=[['Informe de importación',IMP.pc],['Proveedor',IMP.prov],['Fecha informe',fdm(hoyTxt())],[],['ML del PC',tq],['ML recibidos',tr],['% recibido',tq?Math.round(tr/tq*100)+'%':''],['Viajes',IMP.cam.length+(IMP.viajes?' de '+IMP.viajes:'')],
-    ['Camiones en día hábil',IMP.cam.filter(c=>hhee(c).j==='Día hábil').length],['Camiones con horas extra',IMP.cam.filter(c=>hhee(c).min>0).length],['Horas extra totales',Math.round(he/6)/10],['Líneas con diferencia',F.filter(f=>f.r!==Number(f.l.q)).length],[],['Inspección visual logística',IMP.iv||''],[],['Para','Víctor Martínez, Anyela A., Roy Jackson González, Sergio Yévenes']];
+    ['Camiones en día hábil',IMP.cam.filter(c=>hhee(c).j==='Día hábil').length],['Camiones con horas extra',IMP.cam.filter(c=>hhee(c).min>0).length],['Horas extra totales',Math.round(he/6)/10],['Filas con diferencia',F.filter(f=>f.r!==f.q).length],[],['Inspección visual logística',IMP.iv||''],[],['Para','Víctor Martínez, Anyela A., Roy Jackson González, Sergio Yévenes']];
   const Cm=[['#','Fecha','Hora llegada','Hora término','Jornada','Minutos HHEE','N° factura','Patente','ML','Detalle','Observación'],...IMP.cam.map((c,n)=>{const h=hhee(c);return[n+1,fdm(c.fe),c.hl,c.ht,h.j,h.min,c.fa,c.pa,c.rec.reduce((a,r)=>a+r.q,0),c.rec.map(r=>IMP.lin[r.li].cod+' '+r.q+(r.ubi?' → '+r.ubi:'')).join(' · '),c.ob];})];
-  const D=[['Código','Nombre','Config.','Tamaño','Color','Material PC','Recibido','Diferencia','UMB','% recibido','Ubicación destino','Almacén','Observaciones'],...F.map(f=>[f.l.cod,f.l.desc,f.l.conf,f.l.tam,f.l.col,f.l.q,f.r,f.r-f.l.q,f.l.umb,f.l.q?Math.round(f.r/f.l.q*100)+'%':'',f.ubi,f.l.alm,f.l.obs||''])];
+  const D=[['Código','Nombre','Config.','Tamaño','Color','Material PC','Recibido','Diferencia','UMB','% recibido','Ubicación destino','Almacén','Observaciones'],...F.map(f=>[f.l.cod,f.l.desc,f.l.conf,f.l.tam,f.l.col,f.q,f.r,f.r-f.q,f.l.umb,f.q?Math.round(f.r/f.q*100)+'%':'',f.ubi,f.l.alm,f.obs])];
   bajar('Informe importación '+t0(IMP.pc)+' '+hoyTxt()+'.xlsx',[['Resumen',R],['Camiones',Cm],['Detalle por línea',D]]);});
 
 /* ---------- MAESTRO ---------- */
