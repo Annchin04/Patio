@@ -245,7 +245,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div id="i_info" class="note" style="margin-top:6px"></div>
 <label class="lbl">Inspección visual logística<textarea id="i_iv" rows="2"></textarea></label>
 <h3 style="font-size:17px;margin:14px 0 6px">Líneas del PC</h3>
-<p class="note" style="margin:0 0 6px">Sube el Excel de esta importación (exportado de AX), o pega las filas copiadas de AX con sus encabezados. También puedes agregar líneas a mano.<br>Con <b>+ Ubicación</b> repartes una línea en varias ubicaciones: cada ubicación será <b>una fila más</b> en el RP-0024.</p>
+<p class="note" style="margin:0 0 6px">Sube el Excel de esta importación (exportado de AX), o pega las filas copiadas de AX con sus encabezados. También puedes agregar líneas a mano.<br>Con <b>+ Ubicación</b> repartes una línea en varias ubicaciones: cada ubicación será <b>una fila más</b> en el RP-0024, con el total del PC en "Material PC" y lo planificado para esa ubicación junto a ella (ej. "PA-12-01-0: 1.000 ML").</p>
 <div class="row"><input type="file" id="i_ax" accept=".xlsx,.xls,.csv"><button class="btn" id="i_pega">Pegar desde AX</button><button class="btn" id="i_addl">+ Línea a mano</button></div>
 <textarea id="i_pt" rows="4" hidden placeholder="Pega aquí las filas copiadas de AX, con la fila de encabezados"></textarea>
 <div class="scroll" style="margin-top:8px"><table><thead><tr><th>#</th><th>Código</th><th>Nombre</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>UMB</th><th>Alm.</th><th class="n">Material PC</th><th class="n">Recibido</th><th class="n">Dif.</th><th class="n">%</th><th>Ubicación destino</th><th>Observaciones</th><th></th></tr></thead><tbody id="i_li"></tbody></table></div>
@@ -949,9 +949,9 @@ $('i_pf').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)
 function filasRP(im){const out=[];im.lin.forEach((l,i)=>{const des=(l.des||[]).filter(d=>d.ubi||Number(d.q));
   if(!des.length){out.push({l,q:Number(l.q||0),r:recLinea(im,i),ubi:ubiLinea(im,i),obs:l.obs||''});return;}
   const plan=new Set(des.map(d=>d.ubi||''));
-  des.forEach((d,j)=>out.push({l,q:Number(d.q||0),r:recUbi(im,i,d.ubi),ubi:d.ubi,obs:[j===0?l.obs:'',d.obs].filter(Boolean).join('. ')}));
+  des.forEach((d,j)=>out.push({l,q:Number(l.q||0),r:recUbi(im,i,d.ubi),ubi:(d.ubi||'')+(Number(d.q)?': '+fmt(Number(d.q))+' '+(l.umb||'ML'):''),obs:[j===0?l.obs:'',d.obs].filter(Boolean).join('. ')}));
   const extra={};for(const c of im.cam)for(const r of c.rec)if(r.li===i&&!plan.has(r.ubi||''))extra[r.ubi||'']=(extra[r.ubi||'']||0)+Number(r.q||0);
-  for(const [u,q] of Object.entries(extra))out.push({l,q:0,r:q,ubi:u,obs:'Ubicación no planificada'});});return out;}
+  for(const [u,q] of Object.entries(extra))out.push({l,q:Number(l.q||0),r:q,ubi:u,obs:'Ubicación no planificada'});});return out;}
 $('i_rp').addEventListener('click',async()=>{if(!IMP)return;const F=filasRP(IMP),tq=IMP.lin.reduce((a,l)=>a+Number(l.q||0),0),tr=F.reduce((a,f)=>a+f.r,0);
   const nombre='RP0024_Checkin_'+t0(IMP.pc||'PC')+'.xlsx';
   if(!PLANT_RP){bajar(nombre,[['Checkin',[['PROVEEDOR',IMP.prov],['PC',IMP.pc],['Cantidad de Viajes',Number(IMP.viajes)||''],['Inspección visual logística:',IMP.iv],[],['Codigo Articulo','Nombre Articulo','Configuración','Tamaño','Color','Material recibido','Material PC','Diferencia Q','UMB','% Recibido','Ubicación destino','Almacen','Observaciones'],
