@@ -61,7 +61,7 @@ th.srt{cursor:pointer;text-decoration:underline dotted;white-space:nowrap}
 </style>
 <header><h1>Patio Tubexa</h1><p id="estadoCarga">Cargando datos…</p></header>
 <nav id="nav">
-<a href="#resumen">Resumen</a><a href="#inventario">Inventario</a><a href="#movimientos">Movimientos</a><a href="#etiquetas">Etiquetas</a><a href="#auditoria">Auditoría</a><a href="#sin-tbd">Sin TBD</a><a href="#bitacora">Bitácora</a><a href="#tareas">Tareas</a><a href="#importaciones">Importaciones</a><a href="#requisiciones">Requisiciones LOG</a><a href="#gantt">Cronograma</a><a href="#cubicacion">Cubicación</a><a href="#maestro">Maestro</a><a href="#cargar">Cargar Excel</a><a href="#proximos">Próximos módulos</a>
+<a href="#resumen">Resumen</a><a href="#inventario">Inventario</a><a href="#movimientos">Movimientos</a><a href="#etiquetas">Etiquetas</a><a href="#auditoria">Auditoría</a><a href="#sin-tbd">Sin TBD</a><a href="#bitacora">Bitácora</a><a href="#tareas">Tareas</a><a href="#importaciones">Importaciones</a><a href="#requisiciones">Requisiciones LOG</a><a href="#jefe">Jefe de planta</a><a href="#gantt">Cronograma</a><a href="#cubicacion">Cubicación</a><a href="#maestro">Maestro</a><a href="#cargar">Cargar Excel</a><a href="#proximos">Próximos módulos</a>
 </nav>
 
 <style>
@@ -135,7 +135,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <p class="note">Cada fila dice <b>de qué ubicación sacar</b>, <b>a qué ubicación ingresar</b> y <b>cuántos ML transferir</b>, para que el stock AX cuadre con el físico. Pasa el mouse sobre una ubicación para ver su AX y físico.</p>
 <p class="note" style="margin:6px 0 0">Lo que ya está en la hoja <b>DIARIOS</b> de tu Excel general no se vuelve a sugerir. <span id="diaN"></span></p>
 <div class="row" style="margin:12px 0"><button class="btn pri" id="movX">Descargar Excel para diario</button><span class="note" id="movN"></span></div>
-<div class="scroll"><table><thead><tr><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>Lote</th><th>Almacén</th><th>Desde ubicación (sacar)</th><th>Hasta ubicación (ingresar)</th><th class="n">Cantidad a transferir (ML)</th></tr></thead><tbody id="movB"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>Lote</th><th>Almacén</th><th>Desde ubicación (sacar)</th><th>Hasta ubicación (ingresar)</th><th class="n">Cantidad a transferir (ML)</th><th></th></tr></thead><tbody id="movB"></tbody></table></div>
 <div class="box"><h3 style="font-size:18px">No se compensan: diferencia real (va a auditoría)</h3><div class="scroll"><table><thead><tr><th>TBD</th><th>Almacén</th><th>Ubicación</th><th class="n">Diferencia (ML)</th></tr></thead><tbody id="movR"></tbody></table></div></div>
 <div class="box"><h3 style="font-size:18px">Posible traspaso entre almacenes (decides tú con el supervisor)</h3><div class="scroll"><table><thead><tr><th>TBD</th><th>Sobra en</th><th>Falta en</th><th class="n">ML</th></tr></thead><tbody id="movA"></tbody></table></div></div>
 <details class="box"><summary>Ya hechos en diarios de transferencia</summary><div class="scroll"><table><thead><tr><th>Tipo</th><th>Código</th><th>Desde</th><th>Hasta</th><th class="n">ML</th><th>Diario</th><th>Fecha</th><th></th></tr></thead><tbody id="movH"></tbody></table></div></details>
@@ -194,9 +194,9 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 
 <section id="sin-tbd" class="band" hidden>
 <h2>Materiales sin TBD</h2>
-<p class="note">Líneas marcadas con "-" en código de barras. Si en una fecha posterior la misma ubicación y código ya tienen TBD, aparece asignado.</p>
+<p class="note">Materiales con "-" en el código de barras, <b>una sola vez cada uno</b> aunque se repita en varias líneas o ubicaciones. Si después la misma ubicación y código tienen TBD, sale de la lista.</p>
 <div class="row" style="margin:12px 0"><button class="btn pri" id="sinX">Descargar informe para crear TBD</button><span class="note" id="sinN"></span></div>
-<div class="scroll"><table><thead><tr><th>Fecha</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th class="n">Físico</th><th>Estado</th></tr></thead><tbody id="sinB"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Último conteo</th><th>Ubicaciones</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th></tr></thead><tbody id="sinB"></tbody></table></div>
 </section>
 
 <section id="cargar" class="band" hidden>
@@ -340,6 +340,22 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div class="row"><input type="file" id="r_pf" accept=".xlsx"><span class="note" id="r_pm"></span></div></div>
 </section>
 
+<section id="jefe" class="band" hidden>
+<h2>Informe jefe de planta</h2>
+<p class="note">Resumen para Sergio Viveros. Elige el período y descarga el Excel con KPI, layout, bitácora resumida, diferencias y cronograma.</p>
+<div class="row" style="margin:8px 0 12px"><label class="note">Desde <input type="date" id="j_d1"></label><label class="note">Hasta <input type="date" id="j_d2"></label>
+<button class="btn" data-jp="7">Últimos 7 días</button><button class="btn" data-jp="30">Últimos 30 días</button><button class="btn" data-jp="0">Todo</button>
+<button class="btn pri" id="j_x">Descargar informe (Excel)</button></div>
+<h3 style="font-size:18px;margin:6px 0">Avance del inventario</h3><div class="kpis" id="j_k1"></div>
+<h3 style="font-size:18px;margin:14px 0 6px">En el período</h3><div class="kpis" id="j_k2"></div>
+<h3 style="font-size:18px;margin:14px 0 6px">Diferencias, tareas, cronograma e importaciones</h3><div class="kpis" id="j_k3"></div>
+<div class="top" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+<div class="box" style="margin:0"><h3 style="font-size:18px">Avance por pasillo</h3><div class="scroll" style="max-height:380px"><table><thead><tr><th>Pasillo</th><th class="n">Ubic.</th><th class="n">Verif.</th><th class="n">Pend.</th><th class="n">Sin rev.</th><th class="n">% verif.</th></tr></thead><tbody id="j_pas"></tbody></table></div></div>
+<div class="box" style="margin:0"><h3 style="font-size:18px">Bitácora resumida (alta y media)</h3><div class="scroll" style="max-height:380px"><table><thead><tr><th>Fecha</th><th>Actividad</th><th>Estado</th><th>Importancia</th></tr></thead><tbody id="j_bit"></tbody></table></div></div>
+<div class="box" style="margin:0"><h3 style="font-size:18px">Mayores diferencias en dinero</h3><div class="scroll" style="max-height:380px"><table><thead><tr><th>Código</th><th class="n">ML</th><th class="n">$</th></tr></thead><tbody id="j_dif"></tbody></table></div></div>
+</div>
+</section>
+
 <section id="cubicacion" class="band" hidden>
 <h2>Cubicación</h2>
 <p class="note">Cuánto cabe en una ubicación: ancho 3 m, alto máximo 9 m y un cuartón de 10×10 cm entre cada piso de paquetes. Puedes cambiar estas medidas.</p>
@@ -354,9 +370,13 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <label>Alto máximo (m)<input id="k_al" type="number" step="any" value="9"></label>
 <label>Cuartón entre pisos (cm)<input id="k_cu" type="number" step="any" value="10"></label>
 <label>Ubicación (opcional)<input id="k_ubi" placeholder="PA-12-01-0"></label>
-</div><p class="note" id="k_desc" style="margin:8px 0 0"></p></div>
+</div><p class="note" id="k_desc" style="margin:8px 0 0"></p><label class="lbl">Observación<input id="k_obs" placeholder="Ej.: paquete de proveedor CUMIC, amarrado con 3 zunchos"></label>
+<div class="row" style="margin-top:8px"><button class="btn pri" id="k_save">Guardar en la base de cubicación</button><span class="note" id="k_m"></span></div>
+</div>
 <div class="kpis" id="k_res" style="margin-top:12px"></div>
 <p class="note" id="k_nota"></p>
+<h3 style="font-size:18px;margin:16px 0 6px">Base de cubicación</h3>
+<div class="scroll" style="max-height:60vh"><table><thead><tr><th>Código</th><th>Descripción</th><th class="n">OD mm</th><th class="n">Largo m</th><th class="n">Paquete</th><th class="n">Paq. a piso</th><th class="n">Pisos</th><th class="n">Paquetes</th><th class="n">Unidades</th><th class="n">ML</th><th class="n">t</th><th>Observación</th><th>Fecha</th><th></th></tr></thead><tbody id="k_tb"></tbody></table></div>
 </section>
 
 <section id="gantt" class="band" hidden>
@@ -364,6 +384,11 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div class="row" style="margin:6px 0 10px"><label class="note">Inicio del inventario (día 1) <input type="date" id="g_ini"></label>
 <button class="btn" id="g_x">Descargar cronograma (Excel)</button><span class="note" id="g_m"></span></div>
 <p class="note">El <b>plan</b> lo defines tú (inicio y días hábiles; si dejas el inicio en blanco, parte al día hábil siguiente del pasillo anterior). El <b>real</b> sale solo de la BBDD: los días con conteos en ese pasillo (barra de color) y el % de sus ubicaciones ya revisadas. Barra gris = plan. Para Atriles, GA's y Cama INOX el real se anota a mano.</p>
+<div class="box" style="padding:10px 12px;margin:6px 0 10px"><b>Cómo leerlo:</b> cada fila es un pasillo y cada columna un día.
+<span style="display:inline-block;width:22px;height:8px;background:#9aa4b1;vertical-align:middle;margin:0 4px 0 10px"></span>cuándo <b>planificaste</b> contarlo ·
+<span style="display:inline-block;width:22px;height:8px;background:var(--org);vertical-align:middle;margin:0 4px 0 6px"></span>días en que <b>se contó</b> (en progreso) ·
+<span style="display:inline-block;width:22px;height:8px;background:var(--grn);vertical-align:middle;margin:0 4px 0 6px"></span>pasillo <b>terminado</b> ·
+columnas grises = fin de semana o feriado · borde negro = hoy. Si la barra de color va después de la gris, el pasillo va atrasado.</div>
 <div class="kpis" id="g_kpi"></div>
 <div class="scroll" style="max-height:70vh"><table id="g_tab"></table></div>
 <div class="row" style="margin-top:8px"><button class="btn" id="g_add">+ Fila</button><button class="btn pri" id="g_save">Guardar plan</button></div>
@@ -435,7 +460,7 @@ const fmt=n=>n==null||n===''?'':Number(n).toLocaleString('es-CL');
 const peso=n=>n==null?'':(n<0?'-':'')+'$'+Math.round(Math.abs(n)).toLocaleString('es-CL');
 const S={lines:[],ubic:[],precios:{},cfg:{umbral:12,log:280},db:null,pending:null};
 const EST={0:'Verde','2':'Verde (vacía)',1:'Rojo',3:'Naranjo','-1':'Sin revisar'};
-const PROX=['Dotación y estándar de inventario: quién participa, rol y capacitación','Guías ISO EASY: Permiso laboral RI-0072','Vista jefe de planta: KPIs por día y mes, bitácora resumida (en Excel)'];
+const PROX=['Dotación y estándar de inventario: quién participa, rol y capacitación','Guías ISO EASY: Permiso laboral RI-0072'];
 $('prox').innerHTML=PROX.map(t=>'<li>'+esc(t)+'</li>').join('');
 
 const UBIC_DEF=[{"p":"PA-01","u":["PA-01-01-0","PA-01-02-0","PA-01-03-0","PA-01-04-0","PA-01-05-0","PA-01-06-0","PA-01-07-0","PA-01-08-0","PA-01-09-0","PA-01-10-0","PA-01-11-0","PA-01-12-0","PA-01-13-0","PA-01-14-0","PA-01-15-0","PA-01-16-0","PA-01-17-0","PA-01-18-0","PA-01-19-0","PA-01-20-0","PA-01-21-0","PA-01-22-0","PA-01-23-0","PA-01-24-0","PA-01-25-0","PA-01-26-0"]},{"p":"PA-02","u":["PA-02-01-0","PA-02-02-0","PA-02-03-0"]},{"p":"PA-03","u":["PA-03-01-0","PA-03-02-0","PA-03-03-0","PA-03-04-0","PA-03-05-0","PA-03-06-0","PA-03-07-0","PA-03-08-0","PA-03-09-0","PA-03-10-0","PA-03-11-0"]},{"p":"PA-04","u":["PA-04-01-0","PA-04-02-0","PA-04-03-0","PA-04-04-0","PA-04-05-0","PA-04-06-0","PA-04-07-0","PA-04-08-0","PA-04-09-0","PA-04-10-0","PA-04-11-0"]},{"p":"PA-05","u":["PA-05-01-0","PA-05-02-0","PA-05-03-0","PA-05-04-0","PA-05-05-0","PA-05-06-0","PA-05-07-0","PA-05-08-0","PA-05-09-0","PA-05-10-0","PA-05-11-0"]},{"p":"PA-07","u":["PA-07-01-0","PA-07-02-0","PA-07-03-0","PA-07-04-0","PA-07-05-0","PA-07-06-0","PA-07-07-0","PA-07-08-0","PA-07-09-0","PA-07-10-0","PA-07-11-0","PA-07-12-0","PA-07-13-0","PA-07-14-0","PA-07-15-0","PA-07-16-0","PA-07-17-0","PA-07-18-0","PA-07-19-0","PA-07-20-0","PA-07-21-0","PA-07-22-0"]},{"p":"PA-08","u":["PA-08-01-0","PA-08-02-0","PA-08-03-0","PA-08-04-0","PA-08-05-0","PA-08-06-0","PA-08-07-0","PA-08-08-0","PA-08-09-0","PA-08-10-0","PA-08-11-0","PA-08-12-0","PA-08-13-0","PA-08-14-0","PA-08-15-0","PA-08-16-0","PA-08-17-0","PA-08-18-0","PA-08-19-0","PA-08-20-0","PA-08-21-0","PA-08-22-0"]},{"p":"PA-09","u":["PA-09-01-0","PA-09-02-0","PA-09-03-0","PA-09-04-0","PA-09-05-0","PA-09-06-0","PA-09-07-0","PA-09-08-0","PA-09-09-0","PA-09-10-0","PA-09-11-0","PA-09-12-0","PA-09-13-0","PA-09-14-0","PA-09-15-0","PA-09-16-0","PA-09-17-0","PA-09-18-0","PA-09-19-0","PA-09-20-0","PA-09-21-0"]},{"p":"PA-10","u":["PA-10-01-0","PA-10-02-0","PA-10-03-0","PA-10-04-0","PA-10-05-0","PA-10-06-0","PA-10-07-0","PA-10-08-0","PA-10-09-0","PA-10-10-0","PA-10-11-0","PA-10-12-0","PA-10-13-0","PA-10-14-0","PA-10-15-0","PA-10-16-0","PA-10-17-0","PA-10-18-0","PA-10-19-0","PA-10-20-0","PA-10-21-0"]},{"p":"PA-11","u":["PA-11-01-0","PA-11-02-0","PA-11-03-0","PA-11-04-0","PA-11-05-0","PA-11-06-0","PA-11-07-0","PA-11-08-0","PA-11-09-0","PA-11-10-0","PA-11-11-0","PA-11-12-0","PA-11-13-0","PA-11-14-0","PA-11-15-0","PA-11-16-0","PA-11-17-0","PA-11-18-0","PA-11-19-0","PA-11-20-0","PA-11-21-0"]},{"p":"PA-12","u":["PA-12-01-0","PA-12-02-0","PA-12-03-0","PA-12-04-0","PA-12-05-0","PA-12-06-0"]},{"p":"PA-13","u":["PA-13-01-0","PA-13-02-0","PA-13-03-0","PA-13-04-0","PA-13-05-0","PA-13-06-0"]},{"p":"PA-14","u":["PA-14-01-0","PA-14-02-0","PA-14-03-0","PA-14-04-0","PA-14-05-0","PA-14-06-0"]},{"p":"PA-15","u":["PA-15-01-0","PA-15-02-0","PA-15-03-0","PA-15-04-0","PA-15-05-0","PA-15-06-0","PA-15-07-0"]},{"p":"PA-16","u":["PA-16-01-0","PA-16-02-0","PA-16-03-0","PA-16-04-0","PA-16-05-0","PA-16-06-0","PA-16-07-0"]},{"p":"PA-17","u":["PA-17-01-0","PA-17-02-0","PA-17-03-0","PA-17-04-0","PA-17-05-0","PA-17-06-0","PA-17-07-0"]},{"p":"PA-18","u":["PA-18-01-0","PA-18-02-0","PA-18-03-0","PA-18-04-0","PA-18-05-0","PA-18-06-0","PA-18-07-0"]},{"p":"PA-19","u":["PA-19-01-0","PA-19-02-0","PA-19-03-0","PA-19-04-0"]},{"p":"PA-20","u":["PA-20-01-0","PA-20-32-0"]},{"p":"PA-21","u":["PA-21-01-0","PA-21-02-0","PA-21-03-0","PA-21-04-0","PA-21-05-0","PA-21-06-0","PA-21-07-0","PA-21-08-0"]},{"p":"PA-22","u":["PA-22-01-0","PA-22-02-0","PA-22-03-0","PA-22-04-0","PA-22-05-0","PA-22-06-0","PA-22-07-0"]},{"p":"PA-23","u":["PA-23-01-0","PA-23-02-0","PA-23-03-0","PA-23-04-0","PA-23-05-0","PA-23-06-0"]},{"p":"PA-24","u":["PA-24-01-0","PA-24-02-0","PA-24-03-0","PA-24-04-0","PA-24-05-0","PA-24-06-0","PA-24-07-0"]},{"p":"PA-26","u":["PA-26-01-A","PA-26-01-B","PA-26-02-A","PA-26-02-B","PA-26-03-A","PA-26-03-B","PA-26-04-A","PA-26-04-B","PA-26-05-A","PA-26-05-B"]},{"p":"PA-27","u":["PA-27-01-A","PA-27-01-B","PA-27-02-A","PA-27-02-B","PA-27-03-A","PA-27-03-B","PA-27-04-A","PA-27-04-B","PA-27-05-A","PA-27-05-B"]},{"p":"PA-28","u":["PA-28-01-A","PA-28-01-B","PA-28-02-A","PA-28-02-B","PA-28-03-A","PA-28-03-B","PA-28-04-A","PA-28-04-B","PA-28-05-A","PA-28-05-B"]},{"p":"PA-29","u":["PA-29-01-A","PA-29-01-B","PA-29-02-A","PA-29-02-B","PA-29-03-A","PA-29-03-B","PA-29-04-A","PA-29-04-B","PA-29-05-A","PA-29-05-B"]},{"p":"PA-30","u":["PA-30-01-0","PA-30-02-0","PA-30-03-0"]}];
@@ -627,8 +652,8 @@ function movimientos(){
      Si varias filas de la misma ubicación repiten el mismo stock AX, se cuenta una sola vez; el físico se suma. */
   const mk=L=>[cmp(L.cod),cmp(L.conf),cmp(L.tam),cmp(L.ori),String(L.alm||'')].join('|');
   const U={};for(const L of LAST){if(nz(L.cod)||(nz(L.ax)&&nz(L.fis)))continue;const k=mk(L)+'#'+L.ubi;
-    const o=U[k]||(U[k]={L,ubi:L.ubi,alm:L.alm,axs:[],fis:0,tbd:new Set(),f:L.f});o.axs.push(Number(L.ax||0));o.fis+=Number(L.fis||0);if(!nz(L.tbd)&&!esGuion(L.tbd))o.tbd.add(L.tbd);}
-  const g={};for(const o of Object.values(U)){const nzv=o.axs.filter(v=>v);o.ax=nzv.length&&nzv.every(v=>v===nzv[0])?nzv[0]:o.axs.reduce((a,b)=>a+b,0);o.dif=o.fis-o.ax;
+    const o=U[k]||(U[k]={L,ubi:L.ubi,alm:L.alm,axs:[],fis:0,tbd:new Set(),f:L.f,ls:[]});o.ls.push(L);o.axs.push(Number(L.ax||0));o.fis+=Number(L.fis||0);if(!nz(L.tbd)&&!esGuion(L.tbd))o.tbd.add(L.tbd);}
+  const g={};for(const o of Object.values(U)){o.ax=Math.max(0,...o.axs);o.dif=o.fis-o.ax;
     if(o.dif)(g[mk(o.L)]||(g[mk(o.L)]=[])).push(o);}
   MOV=[];const real=[],entre=[];const VA=VAC(),porCod={};
   for(const [k,xs] of Object.entries(g)){const L0=xs[0].L,ok=pasillosOk(L0)||[];
@@ -636,7 +661,7 @@ function movimientos(){
     const fal=xs.filter(o=>o.dif>0&&!VA.has(String(o.ubi).toUpperCase())).map(o=>({o,q:o.dif}))
       .sort((a,b)=>(ok.includes(pasilloDe(b.o.ubi))?1:0)-(ok.includes(pasilloDe(a.o.ubi))?1:0)||b.q-a.q);
     for(const f of fal)for(const s2 of sob){if(!s2.q||!f.q)continue;const q=Math.min(s2.q,f.q);s2.q-=q;f.q-=q;
-      MOV.push({cod:L0.cod,desc:L0.desc,conf:L0.conf,tam:L0.tam,ori:L0.ori,alm:L0.alm,de:s2.o.ubi,a:f.o.ubi,q,f:s2.o.f,fA:f.o.f,axDe:s2.o.ax,fisDe:s2.o.fis,axA:f.o.ax,fisA:f.o.fis});}
+      MOV.push({cod:L0.cod,desc:L0.desc,conf:L0.conf,tam:L0.tam,ori:L0.ori,alm:L0.alm,de:s2.o.ubi,a:f.o.ubi,q,f:s2.o.f,fA:f.o.f,axDe:s2.o.ax,fisDe:s2.o.fis,axA:f.o.ax,fisA:f.o.fis,lsDe:s2.o.ls,lsA:f.o.ls});}
     for(const x of [...sob.map(z=>({...z,sg:-1})),...xs.filter(o=>o.dif>0&&VA.has(String(o.ubi).toUpperCase())).map(o=>({o,q:o.dif,sg:1})),...fal.map(z=>({...z,sg:1}))])
       if(x.q){const r={tbd:[...x.o.tbd].join(', ')||L0.cod,cod:L0.cod,alm:L0.alm,ubi:x.o.ubi,q:x.sg*x.q};real.push(r);(porCod[cmp(L0.cod)+'|'+cmp(L0.conf)]||(porCod[cmp(L0.cod)+'|'+cmp(L0.conf)]=[])).push(r);}}
   for(const rs of Object.values(porCod)){const s3=rs.filter(r=>r.q<0),f3=rs.filter(r=>r.q>0);for(const a of s3)for(const b of f3)if(a.alm!==b.alm)entre.push({tbd:a.cod,de:a.alm+' '+a.ubi,a:b.alm+' '+b.ubi,q:Math.min(-a.q,b.q)});}
@@ -645,7 +670,8 @@ function movimientos(){
   $('movH').innerHTML=[...MHECHO.map(m=>['Movimiento',m.cod,m.de,m.a,m.d.q,m.d.num,m.d.fe,m.d.parcial]),...FHECHO.map(x=>['Reubicación',x.L.cod,x.L.ubi,x.dia.a,x.dia.q,x.dia.num,x.dia.fe,x.dia.parcial])]
     .map(r=>'<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td><td class="n">'+fmt(r[4])+'</td><td>'+esc(r[5])+'</td><td>'+fdm(r[6])+'</td><td>'+(r[7]?'Parcial':'✔')+'</td></tr>').join('')||'<tr><td colspan="8">Ninguno todavía.</td></tr>';
   $('diaN').textContent=S.dia.length?S.dia.length+' líneas de diario cargadas'+(S.dia.some(d=>d.fe)?' (hasta el '+fdm(S.dia.map(d=>d.fe).filter(Boolean).sort().at(-1))+')':''):'Aún no cargas diarios.';
-  $('movB').innerHTML=MOV.map(m=>'<tr><td>'+esc(m.cod)+'</td><td>'+esc(m.desc)+'</td><td>'+esc(m.conf)+'</td><td>'+esc(m.tam)+'</td><td>'+esc(m.ori)+'</td><td>PI→PI</td><td>'+esc(m.alm+'→'+m.alm)+'</td><td title="'+esc('AX '+fmt(m.axDe)+' · físico '+fmt(m.fisDe)+' · conteo '+fdm(m.f))+'"><b>'+esc(m.de)+'</b></td><td title="'+esc('AX '+fmt(m.axA)+' · físico '+fmt(m.fisA)+' · conteo '+fdm(m.fA))+'"><b>'+esc(m.a)+'</b></td><td class="n"><b>'+fmt(m.q)+'</b></td></tr>').join('')||'<tr><td colspan="10">Sin movimientos dentro del mismo almacén.</td></tr>';
+  $('movB').innerHTML=MOV.map((m,i)=>'<tr><td>'+esc(m.cod)+'</td><td>'+esc(m.desc)+'</td><td>'+esc(m.conf)+'</td><td>'+esc(m.tam)+'</td><td>'+esc(m.ori)+'</td><td>PI→PI</td><td>'+esc(m.alm+'→'+m.alm)+'</td><td title="'+esc('AX '+fmt(m.axDe)+' · físico '+fmt(m.fisDe)+' · conteo '+fdm(m.f))+'"><b>'+esc(m.de)+'</b></td><td title="'+esc('AX '+fmt(m.axA)+' · físico '+fmt(m.fisA)+' · conteo '+fdm(m.fA))+'"><b>'+esc(m.a)+'</b></td><td class="n"><b>'+fmt(m.q)+'</b></td><td><button class="btn" data-mv="'+i+'">¿Por qué?</button></td></tr>'+
+    '<tr class="sub" id="mvd'+i+'" hidden><td colspan="11">'+[['Sacar de '+m.de+' (sobra en AX: '+fmt(m.axDe)+' − '+fmt(m.fisDe)+' = '+fmt(m.axDe-m.fisDe)+')',m.lsDe],['Ingresar en '+m.a+' (falta en AX: '+fmt(m.fisA)+' − '+fmt(m.axA)+' = '+fmt(m.fisA-m.axA)+')',m.lsA]].map(([t,ls])=>'<p class="note" style="margin:4px 0"><b>'+esc(t)+'</b></p><table><tr><th>Fecha</th><th>TBD</th><th class="n">AX</th><th class="n">Físico</th></tr>'+(ls||[]).map(L=>'<tr><td>'+fdm(L.f)+'</td><td>'+esc(L.tbd)+'</td><td class="n">'+fmt(L.ax)+'</td><td class="n">'+fmt(L.fis)+'</td></tr>').join('')+'</table>').join('')+'</td></tr>').join('')||'<tr><td colspan="11">Sin movimientos dentro del mismo almacén.</td></tr>';
   $('movR').innerHTML=real.map(r=>'<tr><td>'+esc(r.tbd)+'</td><td>'+esc(r.alm)+'</td><td>'+esc(r.ubi)+'</td><td class="n">'+fmt(r.q)+'</td></tr>').join('')||'<tr><td colspan="4">Nada.</td></tr>';
   $('movA').innerHTML=entre.map(r=>'<tr><td>'+esc(r.tbd)+'</td><td>'+esc(r.de)+'</td><td>'+esc(r.a)+'</td><td class="n">'+fmt(r.q)+'</td></tr>').join('')||'<tr><td colspan="4">Nada.</td></tr>';
   $('fueN').textContent=FUERA.length+' líneas fuera de su pasillo';
@@ -679,7 +705,10 @@ let SIN=[];
 function sinTbd(){
   const rows=S.lines.filter(L=>esGuion(L.tbd)).map(L=>{const later=S.lines.find(M=>M.ubi===L.ubi&&M.cod===L.cod&&M.f>L.f&&!nz(M.tbd)&&!esGuion(M.tbd));return{L,later};});
   SIN=rows.filter(r=>!r.later).map(r=>r.L);$('sinN').textContent=SIN.length+' pendientes de TBD';$('sinX').disabled=!SIN.length;
-  $('sinB').innerHTML=rows.map(({L,later})=>'<tr><td>'+esc(L.f)+'</td><td>'+esc(L.ubi)+'</td><td>'+esc(L.cod)+'</td><td>'+esc(L.desc)+'</td><td>'+esc(L.conf)+'</td><td>'+esc(L.tam)+'</td><td>'+esc(L.ori)+'</td><td class="n">'+fmt(L.fis)+'</td><td>'+(later?'TBD asignado: '+esc(later.tbd):'Pendiente de TBD')+'</td></tr>').join('')||'<tr><td colspan="9">No hay materiales sin TBD.</td></tr>';
+  const gk=L=>[cmp(L.cod),cmp(L.desc),cmp(L.conf),cmp(L.tam),cmp(L.ori)].join('|'),G={};
+  for(const L of SIN){const g=G[gk(L)]||(G[gk(L)]={L,ubis:new Set(),f:L.f});g.ubis.add(L.ubi);if(L.f>g.f)g.f=L.f;}
+  const gs=Object.values(G).sort((a,b)=>a.L.cod<b.L.cod?-1:1);$('sinN').textContent=gs.length+' materiales pendientes de TBD';
+  $('sinB').innerHTML=gs.map(g=>'<tr><td>'+fdm(g.f)+'</td><td>'+esc([...g.ubis].sort().join(', '))+'</td><td>'+esc(g.L.cod)+'</td><td>'+esc(g.L.desc)+'</td><td>'+esc(g.L.conf)+'</td><td>'+esc(g.L.tam)+'</td><td>'+esc(g.L.ori)+'</td></tr>').join('')||'<tr><td colspan="7">No hay materiales sin TBD.</td></tr>';
 }
 
 /* ---------- Excel ---------- */
@@ -693,6 +722,7 @@ async function bajar(nombre,hojas){
 }
 function alertar(t){$('estadoCarga').textContent=t;}
 const hoyTxt=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+$('movB').addEventListener('click',ev=>{const i=ev.target.dataset.mv;if(i==null)return;const r=$('mvd'+i);r.hidden=!r.hidden;});
 $('movX').addEventListener('click',()=>bajar('Movimientos sugeridos '+hoyTxt()+'.xlsx',[['Movimientos',[['Código de artículo','Describir artículos','Desde la configuración','Tamaño','Colores','Desde número de lote','Hasta número de lote','Desde el almacén','Hasta almacén','De ubicación','A ubicación','Cantidad'],...MOV.map(m=>[m.cod,m.desc,m.conf,m.tam,m.ori,'PI','PI',m.alm,m.alm,m.de,m.a,m.q])]]]));
 $('audX').addEventListener('click',()=>{
   const H=['Ubicación','TBD','Código','Descripción','Configuración','Tamaño','Color','Almacén','Stock AX','Contado','Diferencia (ML)','Precio ML','Diferencia ($)'];
@@ -736,9 +766,9 @@ $('bkX').addEventListener('click',async()=>{
   const et=[['TBD sin etiqueta de producto (para AX)',$('tbdList').value],[],['Ubicaciones sin cartel / etiqueta de ubicación',$('cartN').textContent],['Ubicaciones sin pedestal',$('pedN').textContent]];
   const BI=[['id',...BF],...S.bit.map(x=>[x.id,...BF.map(k=>x[k]??'')])];
   const TK=['id','as','de','rp','det','fe','cre','ur','lim','est','cum','mot'],TA=[TK,...S.tar.map(t=>TK.map(k=>t[k]??''))];
-  const GA=[['json'],[JSON.stringify(S.gan)]],AU=[['json'],[JSON.stringify(S.aud)]];
+  const GA=[['json'],[JSON.stringify(S.gan)]],AU=[['json'],[JSON.stringify(S.aud)]],CU=[['json'],...S.cub.map(r=>[JSON.stringify(r)])];
   const RQ=[['json'],...S.req.map(r=>[JSON.stringify(r)])],IM=[['json'],...S.imp.map(r=>[JSON.stringify(r)])],DI=[['json'],...S.dia.map(r=>[JSON.stringify(r)])];
-  await bajar('Respaldo Patio Tubexa '+hoyTxt()+'.xlsx',[['Resumen',res],['Bitácora',BI],['Tareas',TA],['Requisiciones',RQ],['Importaciones',IM],['Cronograma',GA],['AuditoriaInv',AU],['Diarios',DI],['Movimientos',mov],['Reubicación',reu],['Auditoría',aud],['Sin TBD',sin],['Etiquetas',et],['BBDD',bb],['Ubicaciones',ub],['Precios',pr],['Config',cf]]);
+  await bajar('Respaldo Patio Tubexa '+hoyTxt()+'.xlsx',[['Resumen',res],['Bitácora',BI],['Tareas',TA],['Requisiciones',RQ],['Importaciones',IM],['Cronograma',GA],['Cubicacion',CU],['AuditoriaInv',AU],['Diarios',DI],['Movimientos',mov],['Reubicación',reu],['Auditoría',aud],['Sin TBD',sin],['Etiquetas',et],['BBDD',bb],['Ubicaciones',ub],['Precios',pr],['Config',cf]]);
   lsSet('ultimoRespaldo',hoyTxt());avisoRespaldo();resumen();});
 $('bkF').addEventListener('change',async ev=>{
   const f=ev.target.files[0];if(!f)return;const m=$('bkM');m.textContent='Leyendo respaldo…';
@@ -754,9 +784,10 @@ $('bkF').addEventListener('change',async ev=>{
     const cf={...S.cfg};for(const r of (hoja('Config')||[]).slice(1))if(r[0]!=='')cf[r[0]]=isNaN(Number(r[1]))?r[1]:Number(r[1]);
     for(const [fe,ls] of Object.entries(por))await S.db.doc('bbdd/'+fe).set({lines:ls});
     const pasillos=Object.entries(pas).map(([p,u])=>({p,u}));
-    const bi=hoja('Bitácora'),ta=hoja('Tareas'),rq=hoja('Requisiciones'),imh=hoja('Importaciones'),gah=hoja('Cronograma'),auh=hoja('AuditoriaInv'),dih=hoja('Diarios');
+    const bi=hoja('Bitácora'),ta=hoja('Tareas'),rq=hoja('Requisiciones'),imh=hoja('Importaciones'),gah=hoja('Cronograma'),cuh=hoja('Cubicacion'),auh=hoja('AuditoriaInv'),dih=hoja('Diarios');
     if(dih&&dih[0]&&dih[0][0]==='json'){S.dia=dih.slice(1).filter(r=>r[0]).map(r=>JSON.parse(r[0]));await S.db.doc('diarios/lista').set({items:S.dia});}
     if(auh&&auh[0]&&auh[0][0]==='json'&&auh[1]){S.aud=JSON.parse(auh[1][0]);await S.db.doc('auditoria/inventario').set(S.aud);}
+    if(cuh&&cuh[0]&&cuh[0][0]==='json'){S.cub=cuh.slice(1).filter(r=>r[0]).map(r=>JSON.parse(r[0]));await S.db.doc('cubicacion/lista').set({items:S.cub});}
     if(gah&&gah[0]&&gah[0][0]==='json'&&gah[1]){S.gan=JSON.parse(gah[1][0]);await S.db.doc('gantt/plan').set(S.gan);}
     if(imh&&imh[0]&&imh[0][0]==='json'){S.imp=imh.slice(1).filter(r=>r[0]).map(r=>JSON.parse(r[0]));await S.db.doc('importaciones/lista').set({items:S.imp});}
     if(rq&&rq[0]&&rq[0][0]==='json'){S.req=rq.slice(1).filter(r=>r[0]).map(r=>JSON.parse(r[0]));await S.db.doc('requisiciones/lista').set({items:S.req});}
@@ -813,7 +844,7 @@ $('cfgS').addEventListener('click',async()=>{S.cfg={...S.cfg,umbral:Number($('cf
   try{await S.db.doc('config/main').set(S.cfg);$('cfgM').textContent='Guardado.';recalcular();}catch(e){$('cfgM').textContent='No se pudo guardar: '+(e.code||e);}});
 
 /* ---------- navegación y carga ---------- */
-const vistas=['resumen','inventario','movimientos','etiquetas','auditoria','sin-tbd','bitacora','tareas','importaciones','requisiciones','gantt','cubicacion','maestro','cargar','proximos'];
+const vistas=['resumen','inventario','movimientos','etiquetas','auditoria','sin-tbd','bitacora','tareas','importaciones','requisiciones','jefe','gantt','cubicacion','maestro','cargar','proximos'];
 /* ---------- BITÁCORA ---------- */
 S.bit=[];S.tar=[];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1117,13 +1148,15 @@ $('i_inf').addEventListener('click',()=>{if(!IMP)return;const F=filasRP(IMP),tq=
   bajar('Informe importación '+t0(IMP.pc)+' '+hoyTxt()+'.xlsx',[['Resumen',R],['Camiones',Cm],['Detalle por línea',D]]);});
 
 /* ---------- CUBICACIÓN ---------- */
+let KR=null;
 function cubicar(){const v=i=>Number($(i).value||0);
   const cod=$('k_cod').value.trim();if(cod&&MAE){const o=MAE.find(x=>cmp(x.cod)===cmp(cod));if(o&&$('k_cod').dataset.last!==cod){$('k_cod').dataset.last=cod;
-    if(o.dMm)$('k_od').value=o.dMm;if(o.lar)$('k_lar').value=o.lar;if(o.kgm)$('k_kg').value=o.kgm;$('k_desc').textContent=o.desc+' · '+o.conf+' · '+o.tam;}}
+    if(o.dMm)$('k_od').value=o.dMm;if(o.lar)$('k_lar').value=o.lar;if(o.kgm)$('k_kg').value=o.kgm;$('k_desc').textContent=o.desc+' · '+o.conf+' · '+o.tam;
+    const g=S.cub.find(x=>cmp(x.cod)===cmp(cod));if(g){$('k_up').value=g.up;$('k_pa').value=g.pa;$('k_obs').value=g.obs||'';$('k_m').textContent='Este código ya está en la base: cargué su paquete.';}}}
   const od=v('k_od'),lar=v('k_lar'),kg=v('k_kg'),up=Math.max(1,v('k_up')),pa=Math.max(1,Math.min(v('k_pa')||1,up)),an=v('k_an')*1000,al=v('k_al')*1000,cu=v('k_cu')*10;
   if(!od){$('k_res').innerHTML='';$('k_nota').textContent='Escribe un código del Maestro o el diámetro exterior en mm.';return;}
   const filas=Math.ceil(up/pa),anP=pa*od,alP=filas*od,pAncho=Math.floor(an/anP),pisos=Math.floor((al+cu)/(alP+cu)),paq=pAncho*pisos,un=paq*up,ml=un*lar,t=kg?ml*kg/1000:null;
-  const pisoU=pAncho*up;
+  const pisoU=pAncho*up;KR={pAncho,pisos,paq,un,ml:Math.round(ml),t:t!=null?Math.round(t*10)/10:null};
   $('k_res').innerHTML=[['Paquetes a lo ancho (a piso)',pAncho],['Pisos en alto',pisos],['Paquetes por ubicación',paq],['Unidades a piso',pisoU],['Unidades por ubicación',un],['ML por ubicación',lar?fmt(Math.round(ml)):'–'],['Peso total',t!=null?fmt(Math.round(t*10)/10)+' t':'–']]
     .map(([a,b])=>'<div class="kpi"><span>'+a+'</span><b>'+b+'</b></div>').join('');
   let nota='Paquete de '+up+' unidad'+(up>1?'es':'')+' = '+pa+' a lo ancho × '+filas+' de alto ('+fmt(Math.round(anP))+' × '+fmt(Math.round(alP))+' mm). Altura usada: '+fmt(Math.round(pisos*alP+(pisos-1)*cu))+' mm de '+fmt(al)+'.';
@@ -1270,6 +1303,55 @@ $('ia_x').addEventListener('click',()=>{const EL={F:'Falta',S:'Sobra',C:'Cuadra'
   const k=$('ia_kpi').innerText.split('\n');const K=[];for(let i=0;i<k.length-1;i+=2)K.push([k[i],k[i+1]]);
   bajar('Inventario de auditoría '+hoyTxt()+'.xlsx',[['KPI',[['Indicador','Valor'],...K]],['Por material',R],['Por ubicación',D]]);});
 
+/* ---------- JEFE DE PLANTA ---------- */
+let JP=null;
+function jefe(){if(!$('j_d2').value){$('j_d2').value=hoyTxt();$('j_d1').value=sumD(hoyTxt(),-6);}
+  const d1=$('j_d1').value||'0000',d2=$('j_d2').value||'9999',lista=S.ubic.flatMap(p=>p.u);
+  let v=0,pe=0,sr=0,va=0;for(const u of lista){const e=UB[u]?.e??-1;if(e===0||e===2)v++;else if(e===1||e===3)pe++;else sr++;if(e===2)va++;}
+  const tot=lista.length,pct=x=>tot?Math.round(x/tot*100)+'%':'–';
+  const per=S.lines.filter(L=>L.f>=d1&&L.f<=d2),dias=new Set(per.map(L=>L.f)),ubP=new Set(per.map(L=>L.ubi)),lin=per.length,ok=per.filter(L=>estadoLinea(L)===0||estadoLinea(L)===2).length;
+  const hab=[...dias].filter(d=>{const x=new Date(d+'T12:00').getDay();return x%6;}).length;
+  const hh=per.filter(L=>/HHEE/i.test(jornada(L))).length;
+  const tAud=AUD.reduce((a,x)=>a+(x.v||0),0),falt=AUD.filter(x=>(x.v||0)<0).reduce((a,x)=>a+x.v,0),sob=AUD.filter(x=>(x.v||0)>0).reduce((a,x)=>a+x.v,0);
+  const kt=kpiTar();let gT='–',gA='–';try{if(S.gan&&GM===null)gantt();if(GM){gT=GM.R.filter(x=>x.est==='Terminado').length+' de '+GM.R.length;gA=GM.R.filter(x=>x.atr>0).length;}}catch(e){}
+  const impC=S.imp.filter(im=>estImp(im)==='En recepción').length,impP=S.imp.filter(im=>estImp(im)==='Por llegar').length;
+  const K1=[['Ubicaciones verificadas',v+' ('+pct(v)+')'],['Pendientes',pe+' ('+pct(pe)+')'],['Sin revisar',sr+' ('+pct(sr)+')'],['Vacías (verificadas)',va],['Total ubicaciones',tot]];
+  const K2=[['Días con conteo',dias.size+(hh?' ('+hh+' líneas en HHEE)':'')],['Ubicaciones contadas',ubP.size],['Líneas contadas',lin],['Líneas cuadradas',lin?Math.round(ok/lin*100)+'%':'–'],['Ubicaciones por día',dias.size?Math.round(ubP.size/dias.size*10)/10:'–']];
+  const K3=[['Diferencia valorizada',peso(tAud)],['Faltantes $',peso(falt)],['Sobrantes $',peso(sob)],['Cumplimiento de tareas',kt.pct==null?'–':kt.pct+'%'],['Tareas vencidas',kt.venc],['Pasillos terminados',gT],['Pasillos atrasados',gA],['Importaciones en recepción / por llegar',impC+' / '+impP]];
+  const card=a=>a.map(([x,y])=>'<div class="kpi"><span>'+x+'</span><b>'+y+'</b></div>').join('');
+  $('j_k1').innerHTML=card(K1);$('j_k2').innerHTML=card(K2);$('j_k3').innerHTML=card(K3);
+  const PS=S.ubic.map(P=>{const us=[...new Set(P.u)];let a=0,b=0,c=0;for(const u of us){const e=UB[u]?.e??-1;if(e===0||e===2)a++;else if(e===1||e===3)b++;else c++;}return[P.p,us.length,a,b,c,us.length?Math.round(a/us.length*100):0];});
+  $('j_pas').innerHTML=PS.map(r=>'<tr><td>'+r[0]+'</td><td class="n">'+r[1]+'</td><td class="n">'+r[2]+'</td><td class="n">'+r[3]+'</td><td class="n">'+r[4]+'</td><td class="n">'+r[5]+'%</td></tr>').join('');
+  const BI=S.bit.filter(x=>x.f>=d1&&x.f<=d2&&x.imp!=='Baja').sort((a,b)=>a.f<b.f?1:-1);
+  $('j_bit').innerHTML=BI.map(x=>'<tr><td>'+fdm(x.f)+'</td><td>'+esc(x.act)+'</td><td>'+esc(x.est)+'</td><td>'+esc(x.imp)+'</td></tr>').join('')||'<tr><td colspan="4">Sin actividades en el período.</td></tr>';
+  const pc={};for(const x of AUD){const r=pc[x.cod]||(pc[x.cod]={ml:0,v:0,desc:x.desc});r.ml+=x.dif;r.v+=x.v||0;}const DF=Object.entries(pc).sort((a,b)=>Math.abs(b[1].v)-Math.abs(a[1].v)).slice(0,15);
+  $('j_dif').innerHTML=DF.map(([k,r])=>'<tr><td title="'+esc(r.desc)+'">'+esc(k)+'</td><td class="n">'+fmt(r.ml)+'</td><td class="n">'+peso(r.v)+'</td></tr>').join('')||'<tr><td colspan="3">Sin diferencias.</td></tr>';
+  JP={d1,d2,K1,K2,K3,PS,BI,DF};}
+document.querySelectorAll('[data-jp]').forEach(b=>b.addEventListener('click',()=>{const n=+b.dataset.jp;$('j_d2').value=hoyTxt();$('j_d1').value=n?sumD(hoyTxt(),-(n-1)):'';jefe();}));
+['j_d1','j_d2'].forEach(i=>$(i).addEventListener('change',jefe));
+$('j_x').addEventListener('click',()=>{if(!JP)jefe();const M=JP;
+  const K=[['Informe jefe de planta'],['Período',(M.d1==='0000'?'inicio':fdm(M.d1))+' al '+fdm(M.d2)],['Preparado por','Anaís Olea, analista logística'],[],['AVANCE DEL INVENTARIO'],...M.K1,[],['EN EL PERÍODO'],...M.K2,[],['DIFERENCIAS, TAREAS, CRONOGRAMA E IMPORTACIONES'],...M.K3];
+  const pos=u=>parseInt(u.slice(6,8),10)||0;let N=1;for(const P of S.ubic)for(const u of P.u)N=Math.max(N,pos(u));
+  const LET={0:'V','2':'V0','1':'P','3':'P','-1':'·'};const LY=[['Pasillo',...Array.from({length:N},(_,i)=>i+1)]];
+  for(const P of S.ubic){const fil=(lbl,us)=>{const r=[lbl,...Array(N).fill('')];for(const u of us){const e=UB[u]?.e??-1;r[pos(u)]=LET[e];}return r;};const us=[...new Set(P.u)],a=us.filter(u=>/-A$/.test(u)),b=us.filter(u=>/-B$/.test(u));
+    if(a.length||b.length){LY.push(fil(P.p+' A',a),fil(P.p+' B',b));}else LY.push(fil(P.p,us));}
+  LY.push([],['V = verificada · V0 = vacía · P = pendiente · · = sin revisar']);
+  bajar('Informe jefe de planta '+hoyTxt()+'.xlsx',[['KPI',K],['Avance por pasillo',[['Pasillo','Ubicaciones','Verificadas','Pendientes','Sin revisar','% verificado'],...M.PS]],['Layout',LY],
+    ['Bitácora resumida',[['Fecha','Actividad','Detalle','Responsables','Estado','Importancia'],...M.BI.map(x=>[fdm(x.f),x.act,x.det,x.res,x.est,x.imp])]],
+    ['Mayores diferencias',[['Código','Descripción','Diferencia ML','Diferencia $'],...M.DF.map(([k,r])=>[k,r.desc,r.ml,r.v])]]]);});
+
+/* ---------- BASE DE CUBICACIÓN ---------- */
+S.cub=[];const guardaCub=()=>S.db.doc('cubicacion/lista').set({items:S.cub});
+const KF=['k_cod','k_od','k_lar','k_kg','k_up','k_pa','k_an','k_al','k_cu'];
+function pintaCub(){$('k_tb').innerHTML=S.cub.slice().sort((a,b)=>a.cod<b.cod?-1:1).map(c=>'<tr><td>'+esc(c.cod)+'</td><td>'+esc(c.desc)+'</td><td class="n">'+fmt(c.od)+'</td><td class="n">'+fmt(c.lar)+'</td><td class="n">'+c.up+' ('+c.pa+' ancho)</td><td class="n">'+c.r.pAncho+'</td><td class="n">'+c.r.pisos+'</td><td class="n">'+c.r.paq+'</td><td class="n">'+c.r.un+'</td><td class="n">'+fmt(c.r.ml)+'</td><td class="n">'+(c.r.t!=null?fmt(c.r.t):'')+'</td><td>'+esc(c.obs||'')+'</td><td class="note">'+fdm(c.f)+'</td><td style="white-space:nowrap"><button class="btn" data-kc="'+c.id+'">Cargar</button> <button class="btn" data-kd="'+c.id+'">✕</button></td></tr>').join('')||'<tr><td colspan="14">Aún no guardas cubicaciones.</td></tr>';}
+$('k_save').addEventListener('click',async()=>{const v=i=>Number($(i).value||0);if(!v('k_od')){$('k_m').textContent='Falta el diámetro.';return;}
+  const r=KR||{};const c={id:uid(),f:hoyTxt(),cod:$('k_cod').value.trim(),desc:$('k_desc').textContent,od:v('k_od'),lar:v('k_lar'),kg:v('k_kg'),up:v('k_up')||1,pa:v('k_pa')||1,an:v('k_an'),al:v('k_al'),cu:v('k_cu'),obs:$('k_obs').value.trim(),r};
+  const i=S.cub.findIndex(x=>x.cod&&x.cod===c.cod&&x.up===c.up&&x.pa===c.pa&&x.lar===c.lar);if(i>=0){c.id=S.cub[i].id;S.cub[i]=c;}else S.cub.push(c);
+  await guardaCub();$('k_m').textContent=i>=0?'Cubicación actualizada en la base.':'Guardada en la base.';pintaCub();});
+$('k_tb').addEventListener('click',async ev=>{const e=ev.target.dataset;const c=S.cub.find(x=>x.id===(e.kc||e.kd));if(!c)return;
+  if(e.kd){if(!confirm('¿Borrar esta cubicación?'))return;S.cub=S.cub.filter(x=>x!==c);await guardaCub();pintaCub();return;}
+  $('k_cod').value=c.cod;$('k_cod').dataset.last=c.cod;$('k_od').value=c.od;$('k_lar').value=c.lar;$('k_kg').value=c.kg||'';$('k_up').value=c.up;$('k_pa').value=c.pa;$('k_an').value=c.an;$('k_al').value=c.al;$('k_cu').value=c.cu;$('k_obs').value=c.obs||'';$('k_desc').textContent=c.desc||'';cubicar();window.scrollTo({top:0,behavior:'smooth'});});
+
 /* ---------- MAESTRO ---------- */
 const MCOL=['tbd','cod','desc','conf','tam','ori','sec','pulg','mm','esp','norma','proc','acab','ext'];
 const MHDR={'Código de barras (TBD)':'tbd','Código de artículo':'cod','Nombre del artículo':'desc','Configuración':'conf','Tamaño':'tam','Color / Origen':'ori','Sección':'sec','Diámetro (pulg)':'pulg','Diámetro (mm)':'mm','Espesor':'esp','Norma':'norma','Proceso':'proc','Acabado':'acab','Extremos':'ext'};
@@ -1361,7 +1443,7 @@ $('maeF').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)
 
 function ruta(){const v=vistas.includes(location.hash.slice(1))?location.hash.slice(1):'resumen';
   for(const s of vistas)$(s).hidden=s!==v;for(const a of $('nav').children)a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v);
-  if(v==='maestro'&&S.db)cargarMae();if(v==='requisiciones'&&S.db)reqInit();if(v==='importaciones'&&S.db)impInit();if(v==='cubicacion'&&S.db){cargarMae().then(cubicar);}if(v==='gantt'&&S.db)gantt();if(v==='auditoria'&&S.db)cargarMae();}
+  if(v==='maestro'&&S.db)cargarMae();if(v==='requisiciones'&&S.db)reqInit();if(v==='importaciones'&&S.db)impInit();if(v==='cubicacion'&&S.db){cargarMae().then(cubicar);}if(v==='gantt'&&S.db)gantt();if(v==='jefe'&&S.db)jefe();if(v==='cubicacion'&&S.db)pintaCub();if(v==='auditoria'&&S.db)cargarMae();}
 addEventListener('hashchange',ruta);ruta();
 
 (async()=>{
@@ -1369,14 +1451,14 @@ addEventListener('hashchange',ruta);ruta();
   const db=await claude.use('db');S.db=db;
   if(!db){clearTimeout(t);alertar('Sin acceso a los datos guardados en esta vista.');return;}
   try{
-    const [b,u,p,c,bi,ta,rq,im,di,ga,au]=await Promise.all([db.collection('bbdd').get(),db.doc('ubicaciones/lista').get(),db.doc('precios/diarios').get(),db.doc('config/main').get(),db.doc('bitacora/lista').get(),db.doc('tareas/lista').get(),db.doc('requisiciones/lista').get(),db.doc('importaciones/lista').get(),db.doc('diarios/lista').get(),db.doc('gantt/plan').get(),db.doc('auditoria/inventario').get()]);
-    S.bit=bi.exists?(bi.data().items||[]):[];S.tar=ta.exists?(ta.data().items||[]):[];S.req=rq.exists?(rq.data().items||[]):[];S.imp=im.exists?(im.data().items||[]):[];S.dia=di.exists?(di.data().items||[]):[];S.gan=ga.exists?ga.data():JSON.parse(JSON.stringify(G0));if(au.exists)S.aud={f0:'',items:[],disp:[],fdisp:'',...au.data()};
+    const [b,u,p,c,bi,ta,rq,im,di,ga,au,cb]=await Promise.all([db.collection('bbdd').get(),db.doc('ubicaciones/lista').get(),db.doc('precios/diarios').get(),db.doc('config/main').get(),db.doc('bitacora/lista').get(),db.doc('tareas/lista').get(),db.doc('requisiciones/lista').get(),db.doc('importaciones/lista').get(),db.doc('diarios/lista').get(),db.doc('gantt/plan').get(),db.doc('auditoria/inventario').get(),db.doc('cubicacion/lista').get()]);
+    S.bit=bi.exists?(bi.data().items||[]):[];S.tar=ta.exists?(ta.data().items||[]):[];S.req=rq.exists?(rq.data().items||[]):[];S.imp=im.exists?(im.data().items||[]):[];S.dia=di.exists?(di.data().items||[]):[];S.gan=ga.exists?ga.data():JSON.parse(JSON.stringify(G0));S.cub=cb.exists?(cb.data().items||[]):[];if(au.exists)S.aud={f0:'',items:[],disp:[],fdisp:'',...au.data()};
     clearTimeout(t);
     S.lines=b.docs.flatMap(d=>(d.data().lines||[]).map(L=>({...L,f:d.id})));
     S.ubic=u.exists?(u.data().pasillos||[]):UBIC_DEF;if(!u.exists&&claude.local)db.doc('ubicaciones/lista').set({pasillos:UBIC_DEF});S.precios=p.exists?(p.data().map||{}):{};if(c.exists)S.cfg={...S.cfg,...c.data()};
     $('cfgU').value=S.cfg.umbral;$('cfgL').value=S.cfg.log;$('cfgV').value=(S.cfg.vaciar||['PA-01-00-0']).join(', ');
     const fs=b.docs.map(d=>d.id).sort();alertar(S.lines.length+' líneas · último inventario '+(fs.at(-1)||'–'));
-    avisoRespaldo();recalcular();if(location.hash==='#maestro')cargarMae();if(location.hash==='#requisiciones')reqInit();if(location.hash==='#importaciones')impInit();if(location.hash==='#gantt')gantt();if(location.hash==='#auditoria')cargarMae();if(location.hash==='#cubicacion')cargarMae().then(cubicar);
+    avisoRespaldo();recalcular();if(location.hash==='#maestro')cargarMae();if(location.hash==='#requisiciones')reqInit();if(location.hash==='#importaciones')impInit();if(location.hash==='#gantt')gantt();if(location.hash==='#jefe')jefe();if(location.hash==='#cubicacion')pintaCub();if(location.hash==='#auditoria')cargarMae();if(location.hash==='#cubicacion')cargarMae().then(cubicar);
   }catch(e){clearTimeout(t);alertar('No se pudieron cargar los datos: '+(e.code||e.message||e));}
 })();
 }
