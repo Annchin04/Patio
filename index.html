@@ -44,6 +44,11 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;color:#111}
 .s0,.s2{background:var(--grn);color:#fff}.s1{background:var(--red);color:#fff}.s3{background:var(--org)}.s-1{background:var(--yel)}
 section[hidden]{display:none}
+.jx-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.jx-tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.jx-tile span{display:block;font-size:13px;color:var(--mute)}.jx-tile b{display:block;font:800 34px/1.1 "Inter Tight",sans-serif;margin:4px 0}.jx-tile small{color:var(--mute)}
+.jx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}.jx-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.jx-card h3{font-size:16px;margin:0 0 10px}
+.jx-wide{grid-column:1/-1}.jx-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}.jx-bit{padding:6px 0;border-bottom:1px solid var(--line)}
+@media print{nav,header,.noprint,section:not(#jefe){display:none!important}#jefe{display:block!important}.jx-card,.jx-tile{break-inside:avoid}}
 #g_tab th,#g_tab td{padding:4px 6px;font-size:12px;white-space:nowrap}#g_tab input{font-size:12px;padding:3px 4px}
 #g_tab .gd,#g_tab .gc{min-width:18px;width:18px;padding:0;text-align:center;font-size:10px}#g_tab .gc{position:relative;height:30px}
 #g_tab .gw{background:var(--bg)}#g_tab .gh{outline:2px solid var(--ink);outline-offset:-2px}
@@ -61,7 +66,7 @@ th.srt{cursor:pointer;text-decoration:underline dotted;white-space:nowrap}
 </style>
 <header><h1>Patio Tubexa</h1><p id="estadoCarga">Cargando datos…</p></header>
 <nav id="nav">
-<a href="#resumen">Resumen</a><a href="#inventario">Inventario</a><a href="#movimientos">Movimientos</a><a href="#etiquetas">Etiquetas</a><a href="#auditoria">Auditoría</a><a href="#sin-tbd">Sin TBD</a><a href="#bitacora">Bitácora</a><a href="#tareas">Tareas</a><a href="#importaciones">Importaciones</a><a href="#requisiciones">Requisiciones LOG</a><a href="#jefe">Jefe de planta</a><a href="#gantt">Cronograma</a><a href="#cubicacion">Cubicación</a><a href="#maestro">Maestro</a><a href="#cargar">Cargar Excel</a><a href="#proximos">Próximos módulos</a>
+<a href="#resumen">Resumen</a><a href="#inventario">Inventario</a><a href="#movimientos">Movimientos</a><a href="#etiquetas">Etiquetas</a><a href="#auditoria">Auditoría</a><a href="#sin-tbd">Sin TBD</a><a href="#bitacora">Bitácora</a><a href="#tareas">Tareas</a><a href="#importaciones">Importaciones</a><a href="#requisiciones">Requisiciones LOG</a><a href="#invaud">Inventario auditoría</a><a href="#jefe">Jefe de planta</a><a href="#gantt">Cronograma</a><a href="#cubicacion">Cubicación</a><a href="#maestro">Maestro</a><a href="#cargar">Cargar Excel</a><a href="#proximos">Próximos módulos</a>
 </nav>
 
 <style>
@@ -166,30 +171,6 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div class="box" style="margin:0"><h3 style="font-size:18px">Por diámetro</h3><table><tbody id="audD"></tbody></table></div>
 <div class="box" style="margin:0"><h3 style="font-size:18px">Por código (Pareto del dinero)</h3><div class="scroll" style="max-height:320px"><table><tbody id="audC"></tbody></table></div></div>
 </div>
-<div class="box" style="margin-top:22px;padding:14px" id="ia">
-<h2 style="margin-top:0">Inventario de auditoría</h2>
-<p class="note">1) Arma la lista de materiales que van a auditar (con el buscador o subiendo el Excel de auditoría). 2) Sube el disponible de AX de esos códigos. 3) A medida que cargas los conteos en <b>Cargar Excel</b>, la app compara, <b>por material y en total</b> (todas sus ubicaciones juntas), lo que hay en AX contra lo contado. Primero aparecen los faltantes con más dinero.</p>
-<div class="row" style="margin:8px 0"><label class="note">Conteos desde <input type="date" id="ia_f0"></label>
-<label class="btn" style="display:inline-flex;align-items:center">Subir Excel de auditoría<input type="file" id="ia_xa" accept=".xlsx,.xls,.csv" hidden></label>
-<label class="btn" style="display:inline-flex;align-items:center">Subir disponible AX<input type="file" id="ia_xd" accept=".xlsx,.xls,.csv" hidden></label>
-<button class="btn" id="ia_clr">Vaciar lista</button><span class="note" id="ia_m"></span></div>
-<details class="box" style="padding:10px" id="ia_bd"><summary>Agregar materiales con el buscador</summary>
-<div class="mgrid" style="margin-top:8px">
-<label>Tipo (A53, A106, ISO 65, ERW, seamless…)<input id="a_tipo"></label>
-<label>Diámetro<input id="a_dia" placeholder='6, 6", 168,3 mm'></label>
-<label>Espesor (mm o SCH)<input id="a_esp" placeholder="9,53"></label>
-<label>Largo (m)<input id="a_lar" placeholder="6"></label>
-<label>Origen / color<input id="a_ori" placeholder="CCH (China)…"></label>
-<label>Negro / galvanizado / sin laca<input id="a_conf" list="dl_conf"></label>
-<label>Punta<input id="a_pun" list="dl_pun"></label>
-<label>Código, TBD o texto<input id="a_txt"></label>
-</div>
-<div class="scroll" style="max-height:40vh;margin-top:8px"><table><thead><tr><th></th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th class="n">kg/m</th></tr></thead><tbody id="a_res"></tbody></table></div></details>
-<div class="kpis" id="ia_kpi" style="margin-top:12px"></div>
-<div class="row" style="margin:8px 0"><select id="ia_fe"><option value="">Todos</option><option value="F">Faltan</option><option value="S">Sobran</option><option value="C">Cuadran</option><option value="P">Con ubicaciones sin contar</option></select>
-<button class="btn pri" id="ia_x">Descargar inventario de auditoría (Excel)</button></div>
-<div class="scroll" style="max-height:70vh"><table><thead><tr><th>Estado</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>TBD</th><th class="n">AX total</th><th class="n">Contado total</th><th class="n">Diferencia ML</th><th class="n">$ diferencia</th><th class="n">Ubicaciones contadas</th><th>Ubicaciones posibles</th><th></th></tr></thead><tbody id="ia_tb"></tbody></table></div>
-</div>
 </section>
 
 <section id="sin-tbd" class="band" hidden>
@@ -200,7 +181,15 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 </section>
 
 <section id="cargar" class="band" hidden>
-<h2>Cargar el Excel del día</h2>
+<h2>Cargar archivos</h2>
+<div class="top" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-bottom:12px">
+<div class="box" style="margin:0"><h3 style="font-size:17px;margin-top:0">① Excel general del día</h3><p class="note">Tu "planilla carbono patio" (hojas BBDD y DIARIOS). Abajo.</p></div>
+<div class="box" style="margin:0"><h3 style="font-size:17px;margin-top:0">② Disponible AX de todo el patio</h3><p class="note">El stock de AX por código y ubicación (física disponible, reservada, en pedido, seleccionado). Se usa en Movimientos y en el Inventario de auditoría.</p>
+<label class="btn pri" style="display:inline-flex;align-items:center">Subir disponible AX<input type="file" id="dx_f" accept=".xlsx,.xls,.csv" hidden></label><p class="note" id="dx_m" style="margin:6px 0 0"></p></div>
+<div class="box" style="margin:0"><h3 style="font-size:17px;margin-top:0">③ Códigos que pide auditoría</h3><p class="note">El Excel de auditoría con los códigos a inventariar. Queda en la pestaña <a href="#invaud">Inventario auditoría</a>.</p>
+<label class="btn pri" style="display:inline-flex;align-items:center">Subir Excel de auditoría<input type="file" id="ia_xa2" accept=".xlsx,.xls,.csv" hidden></label><p class="note" id="ia_m2" style="margin:6px 0 0"></p></div>
+</div>
+<h3 style="font-size:18px">① Excel general del día</h3>
 <p>Sube tu libro "planilla carbono patio". La app lee la hoja <b>BBDD</b> (inventario, etiquetas, sin TBD), revisa que los cálculos coincidan y agrega solo las líneas nuevas. De la hoja <b>DIARIOS</b> toma los movimientos ya hechos y el precio de coste.</p>
 <div class="row"><input type="file" id="file" accept=".xlsx,.xlsm,.xls"><button class="btn pri" id="addBtn" disabled>Agregar líneas nuevas</button></div>
 <div id="prev" class="box" hidden></div>
@@ -340,19 +329,47 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div class="row"><input type="file" id="r_pf" accept=".xlsx"><span class="note" id="r_pm"></span></div></div>
 </section>
 
+<section id="invaud" class="band" hidden>
+<h2>Inventario de auditoría</h2>
+<div id="ia">
+<p class="note">1) Arma la lista de materiales que van a auditar (con el buscador o subiendo el Excel de auditoría). 2) Sube el disponible de AX de esos códigos. 3) A medida que cargas los conteos en <b>Cargar Excel</b>, la app compara, <b>por material y en total</b> (todas sus ubicaciones juntas), lo que hay en AX contra lo contado. Primero aparecen los faltantes con más dinero.</p>
+<div class="row" style="margin:8px 0"><label class="note">Conteos desde <input type="date" id="ia_f0"></label>
+<label class="btn" style="display:inline-flex;align-items:center">Subir Excel de auditoría<input type="file" id="ia_xa" accept=".xlsx,.xls,.csv" hidden></label>
+<a class="btn" href="#cargar">Subir disponible AX (en Cargar archivos)</a>
+<button class="btn" id="ia_clr">Vaciar lista</button><span class="note" id="ia_m"></span></div>
+<details class="box" style="padding:10px" id="ia_bd"><summary>Agregar materiales con el buscador</summary>
+<div class="mgrid" style="margin-top:8px">
+<label>Tipo (A53, A106, ISO 65, ERW, seamless…)<input id="a_tipo"></label>
+<label>Diámetro<input id="a_dia" placeholder='6, 6", 168,3 mm'></label>
+<label>Espesor (mm o SCH)<input id="a_esp" placeholder="9,53"></label>
+<label>Largo (m)<input id="a_lar" placeholder="6"></label>
+<label>Origen / color<input id="a_ori" placeholder="CCH (China)…"></label>
+<label>Negro / galvanizado / sin laca<input id="a_conf" list="dl_conf"></label>
+<label>Punta<input id="a_pun" list="dl_pun"></label>
+<label>Código, TBD o texto<input id="a_txt"></label>
+</div>
+<div class="scroll" style="max-height:40vh;margin-top:8px"><table><thead><tr><th></th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th class="n">kg/m</th></tr></thead><tbody id="a_res"></tbody></table></div></details>
+<div class="kpis" id="ia_kpi" style="margin-top:12px"></div>
+<div class="row" style="margin:8px 0"><select id="ia_fe"><option value="">Todos</option><option value="F">Faltan</option><option value="S">Sobran</option><option value="C">Cuadran</option><option value="P">Con ubicaciones sin contar</option></select>
+<button class="btn pri" id="ia_x">Descargar inventario de auditoría (Excel)</button></div>
+<div class="scroll" style="max-height:70vh"><table><thead><tr><th>Estado</th><th>Código</th><th>Descripción</th><th>Config.</th><th>Tamaño</th><th>Color</th><th>TBD</th><th class="n">AX total</th><th class="n">Contado total</th><th class="n">Diferencia ML</th><th class="n">$ diferencia</th><th class="n">Ubicaciones contadas</th><th>Ubicaciones posibles</th><th></th></tr></thead><tbody id="ia_tb"></tbody></table></div>
+</div>
+</section>
 <section id="jefe" class="band" hidden>
-<h2>Informe jefe de planta</h2>
-<p class="note">Resumen para Sergio Viveros. Elige el período y descarga el Excel con KPI, layout, bitácora resumida, diferencias y cronograma.</p>
-<div class="row" style="margin:8px 0 12px"><label class="note">Desde <input type="date" id="j_d1"></label><label class="note">Hasta <input type="date" id="j_d2"></label>
-<button class="btn" data-jp="7">Últimos 7 días</button><button class="btn" data-jp="30">Últimos 30 días</button><button class="btn" data-jp="0">Todo</button>
-<button class="btn pri" id="j_x">Descargar informe (Excel)</button></div>
-<h3 style="font-size:18px;margin:6px 0">Avance del inventario</h3><div class="kpis" id="j_k1"></div>
-<h3 style="font-size:18px;margin:14px 0 6px">En el período</h3><div class="kpis" id="j_k2"></div>
-<h3 style="font-size:18px;margin:14px 0 6px">Diferencias, tareas, cronograma e importaciones</h3><div class="kpis" id="j_k3"></div>
-<div class="top" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-<div class="box" style="margin:0"><h3 style="font-size:18px">Avance por pasillo</h3><div class="scroll" style="max-height:380px"><table><thead><tr><th>Pasillo</th><th class="n">Ubic.</th><th class="n">Verif.</th><th class="n">Pend.</th><th class="n">Sin rev.</th><th class="n">% verif.</th></tr></thead><tbody id="j_pas"></tbody></table></div></div>
-<div class="box" style="margin:0"><h3 style="font-size:18px">Bitácora resumida (alta y media)</h3><div class="scroll" style="max-height:380px"><table><thead><tr><th>Fecha</th><th>Actividad</th><th>Estado</th><th>Importancia</th></tr></thead><tbody id="j_bit"></tbody></table></div></div>
-<div class="box" style="margin:0"><h3 style="font-size:18px">Mayores diferencias en dinero</h3><div class="scroll" style="max-height:380px"><table><thead><tr><th>Código</th><th class="n">ML</th><th class="n">$</th></tr></thead><tbody id="j_dif"></tbody></table></div></div>
+<h2 style="margin:0 0 2px">Informe ejecutivo · Patio carbono</h2><p class="note" id="j_sub" style="margin:0 0 8px"></p>
+<div class="row" style="gap:12px">
+<div class="row noprint"><label class="note">Desde <input type="date" id="j_d1"></label><label class="note">Hasta <input type="date" id="j_d2"></label>
+<button class="btn" data-jp="7">7 días</button><button class="btn" data-jp="30">30 días</button><button class="btn" data-jp="0">Todo</button>
+<button class="btn" id="j_pr">Imprimir / PDF</button><button class="btn pri" id="j_x">Excel</button></div></div>
+<div class="jx-tiles" id="j_t"></div>
+<div class="jx-grid">
+<div class="jx-card"><h3>Avance del inventario</h3><div id="j_c1"></div></div>
+<div class="jx-card"><h3>Ubicaciones contadas por día</h3><div id="j_c2"></div></div>
+<div class="jx-card jx-wide"><h3>% verificado por pasillo</h3><div id="j_c3"></div></div>
+<div class="jx-card"><h3>Mayores diferencias en dinero</h3><div id="j_c4"></div></div>
+<div class="jx-card"><h3>Cronograma y tareas</h3><div id="j_c5"></div></div>
+<div class="jx-card jx-wide"><h3>Layout</h3><div id="j_c6"></div></div>
+<div class="jx-card jx-wide"><h3>Bitácora (importancia alta y media)</h3><div id="j_bit"></div></div>
 </div>
 </section>
 
@@ -647,13 +664,19 @@ document.querySelectorAll('#fPanel select,#fPanel input').forEach(e=>e.addEventL
 $('fLimpiar').addEventListener('click',()=>{['fPas','fEst','fJor','fAno','fMes','fDia','fTxt','fFue','fPul'].forEach(i=>$(i).value='');$('fOrd').value='ubi';$('fVis').value='ult';marcaOrden();nMas();inventario();});
 
 let MHECHO=[],MOV=[];
+let MOV_OMIT=0;
 function movimientos(){
   /* Se agrupa por ubicación y material (código + configuración + tamaño + color + almacén), como lo ve AX.
      Si varias filas de la misma ubicación repiten el mismo stock AX, se cuenta una sola vez; el físico se suma. */
   const mk=L=>[cmp(L.cod),cmp(L.conf),cmp(L.tam),cmp(L.ori),String(L.alm||'')].join('|');
-  const U={};for(const L of LAST){if(nz(L.cod)||(nz(L.ax)&&nz(L.fis)))continue;const k=mk(L)+'#'+L.ubi;
+  /* Cada TBD vale solo en su último conteo: si el TBD se contó después en otra ubicación, su registro antiguo no se usa. */
+  const ultT={};for(const L of S.lines){if(nz(L.tbd)||esGuion(L.tbd))continue;if(!ultT[L.tbd]||L.f>ultT[L.tbd])ultT[L.tbd]=L.f;}
+  const LM=LAST.filter(L=>nz(L.tbd)||esGuion(L.tbd)||L.f===ultT[L.tbd]);MOV_OMIT=LAST.length-LM.length;
+  const U={};for(const L of LM){if(nz(L.cod)||(nz(L.ax)&&nz(L.fis)))continue;const k=mk(L)+'#'+L.ubi;
     const o=U[k]||(U[k]={L,ubi:L.ubi,alm:L.alm,axs:[],fis:0,tbd:new Set(),f:L.f,ls:[]});o.ls.push(L);o.axs.push(Number(L.ax||0));o.fis+=Number(L.fis||0);if(!nz(L.tbd)&&!esGuion(L.tbd))o.tbd.add(L.tbd);}
-  const g={};for(const o of Object.values(U)){o.ax=Math.max(0,...o.axs);o.dif=o.fis-o.ax;
+  /* Con disponible AX cargado (más nuevo que el conteo), el AX de cada ubicación sale de ahí. */
+  const DX={},DXM=new Set();if(S.dx.rows.length)for(const d of S.dx.rows){const m0=[cmp(d.cod),cmp(d.conf),cmp(d.tam),cmp(d.col),String(d.alm||'')].join('|'),k=m0+'#'+d.ubi;DXM.add(m0);DX[k]=(DX[k]||0)+axFis(d);}
+  const g={};for(const [kk,o] of Object.entries(U)){o.ax=Math.max(0,...o.axs);o.axFuente='BBDD';if(S.dx.rows.length&&S.dx.f>=o.f&&DXM.has(kk.split('#')[0])){o.ax=DX[kk]||0;o.axFuente='AX '+fdm(S.dx.f);}o.dif=o.fis-o.ax;
     if(o.dif)(g[mk(o.L)]||(g[mk(o.L)]=[])).push(o);}
   MOV=[];const real=[],entre=[];const VA=VAC(),porCod={};
   for(const [k,xs] of Object.entries(g)){const L0=xs[0].L,ok=pasillosOk(L0)||[];
@@ -661,17 +684,17 @@ function movimientos(){
     const fal=xs.filter(o=>o.dif>0&&!VA.has(String(o.ubi).toUpperCase())).map(o=>({o,q:o.dif}))
       .sort((a,b)=>(ok.includes(pasilloDe(b.o.ubi))?1:0)-(ok.includes(pasilloDe(a.o.ubi))?1:0)||b.q-a.q);
     for(const f of fal)for(const s2 of sob){if(!s2.q||!f.q)continue;const q=Math.min(s2.q,f.q);s2.q-=q;f.q-=q;
-      MOV.push({cod:L0.cod,desc:L0.desc,conf:L0.conf,tam:L0.tam,ori:L0.ori,alm:L0.alm,de:s2.o.ubi,a:f.o.ubi,q,f:s2.o.f,fA:f.o.f,axDe:s2.o.ax,fisDe:s2.o.fis,axA:f.o.ax,fisA:f.o.fis,lsDe:s2.o.ls,lsA:f.o.ls});}
+      MOV.push({cod:L0.cod,desc:L0.desc,conf:L0.conf,tam:L0.tam,ori:L0.ori,alm:L0.alm,de:s2.o.ubi,a:f.o.ubi,q,f:s2.o.f,fA:f.o.f,axDe:s2.o.ax,fisDe:s2.o.fis,axA:f.o.ax,fisA:f.o.fis,lsDe:s2.o.ls,lsA:f.o.ls,fDe:s2.o.axFuente,fA2:f.o.axFuente});}
     for(const x of [...sob.map(z=>({...z,sg:-1})),...xs.filter(o=>o.dif>0&&VA.has(String(o.ubi).toUpperCase())).map(o=>({o,q:o.dif,sg:1})),...fal.map(z=>({...z,sg:1}))])
       if(x.q){const r={tbd:[...x.o.tbd].join(', ')||L0.cod,cod:L0.cod,alm:L0.alm,ubi:x.o.ubi,q:x.sg*x.q};real.push(r);(porCod[cmp(L0.cod)+'|'+cmp(L0.conf)]||(porCod[cmp(L0.cod)+'|'+cmp(L0.conf)]=[])).push(r);}}
   for(const rs of Object.values(porCod)){const s3=rs.filter(r=>r.q<0),f3=rs.filter(r=>r.q>0);for(const a of s3)for(const b of f3)if(a.alm!==b.alm)entre.push({tbd:a.cod,de:a.alm+' '+a.ubi,a:b.alm+' '+b.ubi,q:Math.min(-a.q,b.q)});}
   DUSO={...DUSO_F};MHECHO=[];const pend=[];for(const m of MOV){const d=hechoDiario(m.cod,m.conf,m.de,m.a,m.q,m.f);if(d){MHECHO.push({...m,d});if(d.parcial)pend.push({...m,q:m.q-d.q,parcial:true});}else pend.push(m);}MOV=pend;
-  $('movN').textContent=MOV.length+' movimientos sugeridos'+(MHECHO.length?' · '+MHECHO.length+' ya hechos en diario':'');
+  $('movN').textContent=(S.dx.rows.length?'AX según disponible del '+fdm(S.dx.f)+' · ':'AX según tu BBDD · ')+MOV.length+' movimientos sugeridos'+(MHECHO.length?' · '+MHECHO.length+' ya hechos en diario':'');
   $('movH').innerHTML=[...MHECHO.map(m=>['Movimiento',m.cod,m.de,m.a,m.d.q,m.d.num,m.d.fe,m.d.parcial]),...FHECHO.map(x=>['Reubicación',x.L.cod,x.L.ubi,x.dia.a,x.dia.q,x.dia.num,x.dia.fe,x.dia.parcial])]
     .map(r=>'<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td><td class="n">'+fmt(r[4])+'</td><td>'+esc(r[5])+'</td><td>'+fdm(r[6])+'</td><td>'+(r[7]?'Parcial':'✔')+'</td></tr>').join('')||'<tr><td colspan="8">Ninguno todavía.</td></tr>';
   $('diaN').textContent=S.dia.length?S.dia.length+' líneas de diario cargadas'+(S.dia.some(d=>d.fe)?' (hasta el '+fdm(S.dia.map(d=>d.fe).filter(Boolean).sort().at(-1))+')':''):'Aún no cargas diarios.';
   $('movB').innerHTML=MOV.map((m,i)=>'<tr><td>'+esc(m.cod)+'</td><td>'+esc(m.desc)+'</td><td>'+esc(m.conf)+'</td><td>'+esc(m.tam)+'</td><td>'+esc(m.ori)+'</td><td>PI→PI</td><td>'+esc(m.alm+'→'+m.alm)+'</td><td title="'+esc('AX '+fmt(m.axDe)+' · físico '+fmt(m.fisDe)+' · conteo '+fdm(m.f))+'"><b>'+esc(m.de)+'</b></td><td title="'+esc('AX '+fmt(m.axA)+' · físico '+fmt(m.fisA)+' · conteo '+fdm(m.fA))+'"><b>'+esc(m.a)+'</b></td><td class="n"><b>'+fmt(m.q)+'</b></td><td><button class="btn" data-mv="'+i+'">¿Por qué?</button></td></tr>'+
-    '<tr class="sub" id="mvd'+i+'" hidden><td colspan="11">'+[['Sacar de '+m.de+' (sobra en AX: '+fmt(m.axDe)+' − '+fmt(m.fisDe)+' = '+fmt(m.axDe-m.fisDe)+')',m.lsDe],['Ingresar en '+m.a+' (falta en AX: '+fmt(m.fisA)+' − '+fmt(m.axA)+' = '+fmt(m.fisA-m.axA)+')',m.lsA]].map(([t,ls])=>'<p class="note" style="margin:4px 0"><b>'+esc(t)+'</b></p><table><tr><th>Fecha</th><th>TBD</th><th class="n">AX</th><th class="n">Físico</th></tr>'+(ls||[]).map(L=>'<tr><td>'+fdm(L.f)+'</td><td>'+esc(L.tbd)+'</td><td class="n">'+fmt(L.ax)+'</td><td class="n">'+fmt(L.fis)+'</td></tr>').join('')+'</table>').join('')+'</td></tr>').join('')||'<tr><td colspan="11">Sin movimientos dentro del mismo almacén.</td></tr>';
+    '<tr class="sub" id="mvd'+i+'" hidden><td colspan="11">'+[['Sacar de '+m.de+': AX '+fmt(m.axDe)+' ('+m.fDe+') − físico '+fmt(m.fisDe)+' = sobran '+fmt(m.axDe-m.fisDe),m.lsDe],['Ingresar en '+m.a+': físico '+fmt(m.fisA)+' − AX '+fmt(m.axA)+' ('+m.fA2+') = faltan '+fmt(m.fisA-m.axA),m.lsA]].map(([t,ls])=>'<p class="note" style="margin:4px 0"><b>'+esc(t)+'</b></p><table><tr><th>Fecha del conteo</th><th>TBD</th><th class="n">AX en tu BBDD</th><th class="n">Físico contado</th></tr>'+(ls||[]).map(L=>'<tr><td>'+fdm(L.f)+'</td><td>'+esc(L.tbd)+'</td><td class="n">'+fmt(L.ax)+'</td><td class="n">'+fmt(L.fis)+'</td></tr>').join('')+'</table>').join('')+'</td></tr>').join('')||'<tr><td colspan="11">Sin movimientos dentro del mismo almacén.</td></tr>';
   $('movR').innerHTML=real.map(r=>'<tr><td>'+esc(r.tbd)+'</td><td>'+esc(r.alm)+'</td><td>'+esc(r.ubi)+'</td><td class="n">'+fmt(r.q)+'</td></tr>').join('')||'<tr><td colspan="4">Nada.</td></tr>';
   $('movA').innerHTML=entre.map(r=>'<tr><td>'+esc(r.tbd)+'</td><td>'+esc(r.de)+'</td><td>'+esc(r.a)+'</td><td class="n">'+fmt(r.q)+'</td></tr>').join('')||'<tr><td colspan="4">Nada.</td></tr>';
   $('fueN').textContent=FUERA.length+' líneas fuera de su pasillo';
@@ -844,7 +867,7 @@ $('cfgS').addEventListener('click',async()=>{S.cfg={...S.cfg,umbral:Number($('cf
   try{await S.db.doc('config/main').set(S.cfg);$('cfgM').textContent='Guardado.';recalcular();}catch(e){$('cfgM').textContent='No se pudo guardar: '+(e.code||e);}});
 
 /* ---------- navegación y carga ---------- */
-const vistas=['resumen','inventario','movimientos','etiquetas','auditoria','sin-tbd','bitacora','tareas','importaciones','requisiciones','jefe','gantt','cubicacion','maestro','cargar','proximos'];
+const vistas=['resumen','inventario','movimientos','etiquetas','auditoria','sin-tbd','bitacora','tareas','importaciones','requisiciones','invaud','jefe','gantt','cubicacion','maestro','cargar','proximos'];
 /* ---------- BITÁCORA ---------- */
 S.bit=[];S.tar=[];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1226,16 +1249,21 @@ $('g_x').addEventListener('click',()=>{if(!GM)return;const M=['ENE','FEB','MAR',
   bajar('Cronograma inventario '+hoyTxt()+'.xlsx',[['Gantt',H],['Resumen mensual',Me],['Feriados',[['Fecha','Feriado'],...S.gan.fer.map(f=>[fdm(f[0]),f[1]])]],['Leyenda',[['P','Plan teórico'],['R','Real (conteos en la BBDD)'],['PR','Plan y real el mismo día']]]]);});
 
 /* ---------- INVENTARIO DE AUDITORÍA ---------- */
-S.aud={f0:'',items:[],disp:[],fdisp:''};
+S.aud={f0:'',items:[],disp:[],fdisp:''};S.dx={f:'',rows:[]};
 const guardaAud=()=>S.db.doc('auditoria/inventario').set(S.aud);
 const mkey=o=>[cmp(o.cod),cmp(o.conf),cmp(o.tam),cmp(o.ori||o.col)].join('|');
 const AXC={cod:/^(c[oó]digo( de)? art[ií]culo|art[ií]culo|c[oó]digo)$/i,desc:/^(nombre( del)? art[ií]culo|describir art[ií]culos|descripci[oó]n)$/i,conf:/^(desde( la)? )?configuraci[oó]n$/i,tam:/^(desde )?tama[ñn]o$/i,
   col:/^(color(es)?|color \/ origen|origen)$/i,alm:/^(desde (el )?)?almac[eé]n$/i,ubi:/^(de |desde( la)? )?ubicaci[oó]n$/i,tbd:/^(c[oó]digo (de )?barras|tbd|n[uú]mero de lote)$/i,
-  q:/^(disponible( f[ií]sico)?|f[ií]sico disponible|inventario f[ií]sico|cantidad( disponible)?|stock( ax)?|en existencia|cantidad registrada|cantidad en inventario)$/i,cnt:/^(contado|cantidad contada|recuento|cantidad recontada)$/i};
+  inv:/^(inventario f[ií]sico|f[ií]sico total|total f[ií]sico)$/i,res:/reservad/i,ped:/^(en pedido|pedido)$/i,sel:/seleccionad/i,
+  q:/^(disponible( f[ií]sico)?|f[ií]sic[oa] disponible|cantidad( disponible)?|stock( ax)?|en existencia|cantidad registrada|cantidad en inventario|disponible total)$/i,cnt:/^(contado|cantidad contada|recuento|cantidad recontada)$/i};
+const num0=v=>v===''||v==null?0:(typeof v==='number'?v:Number(String(v).replace(/\.(?=\d{3}\b)/g,'').replace(',','.'))||0);
+/* AX que debería estar físicamente en la ubicación: inventario físico, o disponible + reservada */
+const axFis=d=>d.inv!=null?d.inv:Number(d.q||0)+Number(d.res||0);
 function leeAX(a){const h=a.findIndex(r=>r.some(x=>AXC.cod.test(String(x).trim())));if(h<0)return null;const H=a[h].map(x=>{const t=String(x).trim();return Object.keys(AXC).find(k=>AXC[k].test(t))||null;});
   return a.slice(h+1).map(r=>{const o={};H.forEach((k,i)=>{if(k&&(o[k]==null||o[k]===''))o[k]=r[i];});return o;}).filter(o=>o.cod)
     .map(o=>({cod:String(o.cod).trim(),desc:String(o.desc||'').trim(),conf:String(o.conf||'').trim(),tam:String(o.tam||'').trim(),col:String(o.col||'').trim(),alm:String(o.alm||'').trim(),ubi:nU(o.ubi),tbd:String(o.tbd||'').trim(),
-      q:o.q===''||o.q==null?null:Number(String(o.q).replace(/\.(?=\d{3}\b)/g,'').replace(',','.')),cnt:o.cnt===''||o.cnt==null?null:Number(o.cnt)}));}
+      res:num0(o.res),ped:num0(o.ped),sel:num0(o.sel),inv:o.inv===''||o.inv==null?null:num0(o.inv),
+      q:o.q===''||o.q==null?(o.inv===''||o.inv==null?null:num0(o.inv)):num0(o.q),cnt:o.cnt===''||o.cnt==null?null:Number(o.cnt)}));}
 function agregaAud(o){const k=mkey(o);if(S.aud.items.some(x=>mkey(x)===k))return false;S.aud.items.push({cod:o.cod,desc:o.desc,conf:o.conf,tam:o.tam,ori:o.ori||o.col||''});return true;}
 $('ia_xa').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{const X=await xlsx(),wb=X.read(await f.arrayBuffer());let n=0,d=0,rows=null;
   for(const sn of wb.SheetNames){rows=leeAX(X.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true}));if(rows&&rows.length)break;}
@@ -1243,10 +1271,15 @@ $('ia_xa').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f
   for(const r of rows)if(agregaAud(r))n++;
   const conQ=rows.filter(r=>r.ubi&&r.q!=null);if(conQ.length&&!S.aud.disp.length){S.aud.disp=conQ;S.aud.fdisp=hoyTxt();d=conQ.length;}
   await guardaAud();$('ia_m').textContent=n+' materiales agregados'+(d?' · tomé '+d+' líneas de stock AX de ese mismo archivo':'')+'.';auditoriaInv();}catch(e){$('ia_m').textContent='No pude leer el archivo: '+(e.message||e);}ev.target.value='';});
-$('ia_xd').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{const X=await xlsx(),wb=X.read(await f.arrayBuffer());let rows=null;
+async function subeDisp(f,msg){const X=await xlsx(),wb=X.read(await f.arrayBuffer());let rows=null;
   for(const sn of wb.SheetNames){rows=leeAX(X.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true}));if(rows&&rows.length)break;}
-  rows=(rows||[]).filter(r=>r.ubi&&r.q!=null);if(!rows.length){$('ia_m').textContent='No encontré código, ubicación y cantidad disponible.';return;}
-  S.aud.disp=rows;S.aud.fdisp=hoyTxt();if(!S.aud.items.length)rows.forEach(agregaAud);await guardaAud();$('ia_m').textContent='Disponible AX cargado: '+rows.length+' líneas.';auditoriaInv();}catch(e){$('ia_m').textContent='No pude leer el archivo: '+(e.message||e);}ev.target.value='';});
+  rows=(rows||[]).filter(r=>r.ubi&&(r.q!=null||r.inv!=null));if(!rows.length){msg('No encontré código, ubicación y cantidad disponible.');return;}
+  S.dx={f:hoyTxt(),archivo:f.name,rows};const T=4000;const ch=Math.ceil(rows.length/T);
+  for(let i=0;i<ch;i++)await S.db.doc('ax/c'+i).set({rows:rows.slice(i*T,(i+1)*T)});await S.db.doc('ax/meta').set({f:S.dx.f,archivo:f.name,chunks:ch,n:rows.length});
+  const r=rows.reduce((a,x)=>a+x.res,0),pe=rows.reduce((a,x)=>a+x.ped,0),se=rows.reduce((a,x)=>a+x.sel,0);
+  msg('Disponible AX cargado: '+rows.length+' líneas, '+new Set(rows.map(x=>x.ubi)).size+' ubicaciones'+(r||pe||se?' · reservada '+fmt(r)+' · en pedido '+fmt(pe)+' · seleccionado '+fmt(se):'')+'.');recalcular();}
+$('dx_f').addEventListener('change',async ev=>{const f=ev.target.files[0];if(f)try{await subeDisp(f,t=>$('dx_m').textContent=t);}catch(e){$('dx_m').textContent='No pude leer el archivo: '+(e.message||e);}ev.target.value='';});
+$('ia_xa2').addEventListener('change',ev=>{const f=ev.target.files[0];if(!f)return;const dt=new DataTransfer();dt.items.add(f);$('ia_xa').files=dt.files;$('ia_xa').dispatchEvent(new Event('change'));$('ia_m2').innerHTML='Cargado. Míralo en <a href="#invaud">Inventario auditoría</a>.';ev.target.value='';});
 $('ia_clr').addEventListener('click',async()=>{if(!confirm('¿Vaciar la lista de auditoría y el disponible cargado?'))return;S.aud={f0:S.aud.f0,items:[],disp:[],fdisp:''};await guardaAud();auditoriaInv();});
 $('ia_f0').addEventListener('change',async()=>{S.aud.f0=$('ia_f0').value;await guardaAud();auditoriaInv();});
 /* buscador (usa el Maestro) */
@@ -1269,9 +1302,9 @@ let IAR=[];
 function auditoriaInv(){
   if(!$('ia'))return;$('ia_f0').value=S.aud.f0||'';
   const f0=S.aud.f0||'',lines=f0?(()=>{const mx={};for(const L of S.lines)if(L.f>=f0)for(const k of claves(L.ubi))if(!mx[k]||L.f>mx[k])mx[k]=L.f;return S.lines.filter(L=>L.f>=f0&&claves(L.ubi).some(k=>mx[k]===L.f));})():LAST;
-  const usaDisp=S.aud.disp.length>0;
+  const DSP=S.dx.rows.length?S.dx.rows:S.aud.disp,usaDisp=DSP.length>0;
   IAR=S.aud.items.map(it=>{const k=mkey(it);
-    const ax={};if(usaDisp){for(const d of S.aud.disp)if(mkey({...d,ori:d.col})===k)ax[d.ubi]=(ax[d.ubi]||0)+Number(d.q||0);}
+    const ax={};if(usaDisp){for(const d of DSP)if(mkey({...d,ori:d.col})===k)ax[d.ubi]=(ax[d.ubi]||0)+axFis(d);}
     const cont={},tb=new Set(),axB={};for(const L of lines){if(mkey(L)!==k)continue;cont[L.ubi]=(cont[L.ubi]||0)+Number(L.fis||0);if(!nz(L.tbd)&&!esGuion(L.tbd))tb.add(L.tbd);
       if(!usaDisp){(axB[L.ubi]||(axB[L.ubi]=[])).push(Number(L.ax||0));}}
     if(!usaDisp)for(const [u,vs] of Object.entries(axB)){const nzv=vs.filter(v=>v);ax[u]=nzv.length&&nzv.every(v=>v===nzv[0])?nzv[0]:vs.reduce((a,b)=>a+b,0);}
@@ -1293,7 +1326,7 @@ function auditoriaInv(){
     '<tr class="sub" id="iad'+IAR.indexOf(x)+'" hidden><td></td><td colspan="13"><table><tr><th>Ubicación</th><th class="n">AX</th><th class="n">Contado</th><th class="n">Dif.</th></tr>'+x.ubis.map(u=>'<tr><td>'+esc(u)+'</td><td class="n">'+fmt(x.ax[u]||0)+'</td><td class="n">'+(u in x.cont?fmt(x.cont[u]):'<span class="note">sin contar</span>')+'</td><td class="n">'+(u in x.cont?fmt(x.cont[u]-(x.ax[u]||0)):'')+'</td></tr>').join('')+'</table>'+
     (()=>{const P=ubiPosibles(x.it,30);return '<p class="note" style="margin:8px 0 4px"><b>Ubicaciones posibles</b> ('+(P.ok?rango(P.ok):'cualquier pasillo')+', vacías o con menos de '+P.lim+' ML): '+(P.lista.map(o=>esc(o.u)+(o.vac?' vacía':' '+fmt(o.ml)+' ML'+(o.mismo?' del mismo código':''))).join(' · ')||'ninguna')+'</p>';})()+
     '<div class="row" style="margin-top:6px"><button class="btn" data-ix="'+IAR.indexOf(x)+'">Quitar de la lista</button></div></td></tr>').join('')||'<tr><td colspan="14">'+(S.aud.items.length?'Nada con ese filtro.':'Agrega materiales con el buscador o sube el Excel de auditoría.')+'</td></tr>';
-  $('ia_m').textContent=(usaDisp?'AX: disponible cargado el '+fdm(S.aud.fdisp)+' ('+S.aud.disp.length+' líneas).':'AX: se usa el stock AX de los conteos (no has subido el disponible).')+(f0?' Conteos desde el '+fdm(f0)+'.':' Conteos: el último de cada ubicación.');}
+  $('ia_m').textContent=(usaDisp?'AX: disponible del '+fdm(S.dx.rows.length?S.dx.f:S.aud.fdisp)+' ('+DSP.length+' líneas, físico = disponible + reservada).':'AX: se usa el stock AX de los conteos (no has subido el disponible).')+(f0?' Conteos desde el '+fdm(f0)+'.':' Conteos: el último de cada ubicación.');}
 $('ia_fe').addEventListener('change',auditoriaInv);
 $('ia_tb').addEventListener('click',async ev=>{const e=ev.target.dataset;if(e.iv!=null){const r=$('iad'+e.iv);r.hidden=!r.hidden;return;}
   if(e.ix!=null){const k=mkey(IAR[+e.ix].it);S.aud.items=S.aud.items.filter(x=>mkey(x)!==k);await guardaAud();auditoriaInv();}});
@@ -1303,40 +1336,56 @@ $('ia_x').addEventListener('click',()=>{const EL={F:'Falta',S:'Sobra',C:'Cuadra'
   const k=$('ia_kpi').innerText.split('\n');const K=[];for(let i=0;i<k.length-1;i+=2)K.push([k[i],k[i+1]]);
   bajar('Inventario de auditoría '+hoyTxt()+'.xlsx',[['KPI',[['Indicador','Valor'],...K]],['Por material',R],['Por ubicación',D]]);});
 
-/* ---------- JEFE DE PLANTA ---------- */
+/* ---------- JEFE DE PLANTA (ejecutivo) ---------- */
 let JP=null;
+const svgDonut=(parts,centro,sub)=>{const R=60,C=2*Math.PI*R,t=parts.reduce((a,p)=>a+p[1],0)||1;let off=0;
+  return '<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 160 160" width="170" height="170" role="img" aria-label="'+esc(parts.map(p=>p[0]+' '+p[1]).join(', '))+'"><g transform="rotate(-90 80 80)">'+
+  parts.map(([n,v,c])=>{const l=v/t*C,el='<circle cx="80" cy="80" r="'+R+'" fill="none" stroke="'+c+'" stroke-width="22" stroke-dasharray="'+l+' '+(C-l)+'" stroke-dashoffset="'+(-off)+'"/>';off+=l;return el;}).join('')+
+  '</g><text x="80" y="78" text-anchor="middle" font-size="26" font-weight="700" fill="currentColor">'+centro+'</text><text x="80" y="98" text-anchor="middle" font-size="11" fill="var(--mute)">'+sub+'</text></svg>'+
+  '<div>'+parts.map(([n,v,c])=>'<div style="margin:6px 0"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+c+';margin-right:8px;vertical-align:-1px"></span>'+n+' <b>'+v+'</b> <span class="note">('+Math.round(v/t*100)+'%)</span></div>').join('')+'</div></div>';};
+const svgCols=(data,col)=>{if(!data.length)return '<p class="note">Sin conteos en el período.</p>';const W=Math.max(320,data.length*26),H=170,mx=Math.max(...data.map(d=>d[1]),1),bw=Math.min(22,(W-30)/data.length-4);
+  return '<div class="scroll"><svg viewBox="0 0 '+W+' '+H+'" width="100%" style="min-width:'+Math.min(W,600)+'px" height="'+H+'">'+data.map(([l,v],i)=>{const x=24+i*((W-30)/data.length),h=v/mx*(H-48);
+    return '<rect x="'+x+'" y="'+(H-26-h)+'" width="'+bw+'" height="'+h+'" rx="3" fill="'+col+'"><title>'+l+': '+v+'</title></rect><text x="'+(x+bw/2)+'" y="'+(H-30-h)+'" font-size="10" text-anchor="middle" fill="currentColor">'+v+'</text><text x="'+(x+bw/2)+'" y="'+(H-10)+'" font-size="9" text-anchor="middle" fill="var(--mute)">'+l+'</text>';}).join('')+
+    '<line x1="20" x2="'+W+'" y1="'+(H-26)+'" y2="'+(H-26)+'" stroke="var(--line)"/></svg></div>';};
+const svgBarsH=(data,fmtV,colF)=>{if(!data.length)return '<p class="note">Sin datos.</p>';const H=data.length*22+10,mx=Math.max(...data.map(d=>Math.abs(d[1])),1),L=80,W=440;
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:640px">'+data.map(([l,v],i)=>{const w=Math.abs(v)/mx*(W-L-80);return '<text x="'+(L-6)+'" y="'+(i*22+19)+'" font-size="11" text-anchor="end" fill="currentColor">'+esc(l)+'</text><rect x="'+L+'" y="'+(i*22+7)+'" width="'+Math.max(w,1)+'" height="15" rx="3" fill="'+colF(v)+'"><title>'+esc(l)+': '+fmtV(v)+'</title></rect><text x="'+(L+w+6)+'" y="'+(i*22+19)+'" font-size="11" fill="currentColor">'+fmtV(v)+'</text>';}).join('')+'</svg>';};
 function jefe(){if(!$('j_d2').value){$('j_d2').value=hoyTxt();$('j_d1').value=sumD(hoyTxt(),-6);}
-  const d1=$('j_d1').value||'0000',d2=$('j_d2').value||'9999',lista=S.ubic.flatMap(p=>p.u);
+  const d1=$('j_d1').value||'0000',d2=$('j_d2').value||'9999',lista=S.ubic.flatMap(p=>p.u),tot=lista.length;
   let v=0,pe=0,sr=0,va=0;for(const u of lista){const e=UB[u]?.e??-1;if(e===0||e===2)v++;else if(e===1||e===3)pe++;else sr++;if(e===2)va++;}
-  const tot=lista.length,pct=x=>tot?Math.round(x/tot*100)+'%':'–';
-  const per=S.lines.filter(L=>L.f>=d1&&L.f<=d2),dias=new Set(per.map(L=>L.f)),ubP=new Set(per.map(L=>L.ubi)),lin=per.length,ok=per.filter(L=>estadoLinea(L)===0||estadoLinea(L)===2).length;
-  const hab=[...dias].filter(d=>{const x=new Date(d+'T12:00').getDay();return x%6;}).length;
-  const hh=per.filter(L=>/HHEE/i.test(jornada(L))).length;
-  const tAud=AUD.reduce((a,x)=>a+(x.v||0),0),falt=AUD.filter(x=>(x.v||0)<0).reduce((a,x)=>a+x.v,0),sob=AUD.filter(x=>(x.v||0)>0).reduce((a,x)=>a+x.v,0);
-  const kt=kpiTar();let gT='–',gA='–';try{if(S.gan&&GM===null)gantt();if(GM){gT=GM.R.filter(x=>x.est==='Terminado').length+' de '+GM.R.length;gA=GM.R.filter(x=>x.atr>0).length;}}catch(e){}
-  const impC=S.imp.filter(im=>estImp(im)==='En recepción').length,impP=S.imp.filter(im=>estImp(im)==='Por llegar').length;
-  const K1=[['Ubicaciones verificadas',v+' ('+pct(v)+')'],['Pendientes',pe+' ('+pct(pe)+')'],['Sin revisar',sr+' ('+pct(sr)+')'],['Vacías (verificadas)',va],['Total ubicaciones',tot]];
-  const K2=[['Días con conteo',dias.size+(hh?' ('+hh+' líneas en HHEE)':'')],['Ubicaciones contadas',ubP.size],['Líneas contadas',lin],['Líneas cuadradas',lin?Math.round(ok/lin*100)+'%':'–'],['Ubicaciones por día',dias.size?Math.round(ubP.size/dias.size*10)/10:'–']];
-  const K3=[['Diferencia valorizada',peso(tAud)],['Faltantes $',peso(falt)],['Sobrantes $',peso(sob)],['Cumplimiento de tareas',kt.pct==null?'–':kt.pct+'%'],['Tareas vencidas',kt.venc],['Pasillos terminados',gT],['Pasillos atrasados',gA],['Importaciones en recepción / por llegar',impC+' / '+impP]];
-  const card=a=>a.map(([x,y])=>'<div class="kpi"><span>'+x+'</span><b>'+y+'</b></div>').join('');
-  $('j_k1').innerHTML=card(K1);$('j_k2').innerHTML=card(K2);$('j_k3').innerHTML=card(K3);
+  const per=S.lines.filter(L=>L.f>=d1&&L.f<=d2),porDia={};for(const L of per)(porDia[L.f]||(porDia[L.f]=new Set())).add(L.ubi);
+  const dias=Object.keys(porDia).sort(),ubP=new Set(per.map(L=>L.ubi)),lin=per.length,ok=per.filter(L=>[0,2].includes(estadoLinea(L))).length;
+  const falt=AUD.filter(x=>(x.v||0)<0).reduce((a,x)=>a+x.v,0),sob=AUD.filter(x=>(x.v||0)>0).reduce((a,x)=>a+x.v,0),kt=kpiTar();
+  let gT=0,gN=0,gA=0;try{gantt();if(GM){gT=GM.R.filter(x=>x.est==='Terminado').length;gN=GM.R.length;gA=GM.R.filter(x=>x.atr>0).length;}}catch(e){}
+  $('j_sub').textContent='Período '+(d1==='0000'?'desde el inicio':fdm(d1))+' al '+fdm(d2)+' · actualizado '+fdm(hoyTxt());
+  const tile=(t,b,s2,c)=>'<div class="jx-tile" style="border-top:4px solid '+c+'"><span>'+t+'</span><b>'+b+'</b><small>'+s2+'</small></div>';
+  $('j_t').innerHTML=tile('Ubicaciones verificadas',Math.round(v/tot*100)+'%',v+' de '+tot,'var(--grn)')+tile('Contadas en el período',ubP.size,dias.length+' día'+(dias.length===1?'':'s')+' con conteo','var(--acc)')+
+    tile('Líneas cuadradas',lin?Math.round(ok/lin*100)+'%':'–',lin+' líneas contadas','var(--org)')+tile('Diferencia valorizada',peso(falt+sob),'faltantes '+peso(falt),falt<0?'var(--red)':'var(--grn)')+
+    tile('Cumplimiento de tareas',kt.pct==null?'–':kt.pct+'%',kt.venc+' vencidas','var(--org)')+tile('Pasillos terminados',gT+' de '+gN,gA+' atrasados',gA?'var(--red)':'var(--grn)');
+  $('j_c1').innerHTML=svgDonut([['Verificadas',v,'var(--grn)'],['Pendientes',pe,'var(--red)'],['Sin revisar',sr,'var(--yel)']],Math.round(v/tot*100)+'%','verificado')+'<p class="note">De las verificadas, '+va+' están vacías.</p>';
+  $('j_c2').innerHTML=svgCols(dias.slice(-31).map(d=>[d.slice(8)+'/'+d.slice(5,7),porDia[d].size]),'var(--acc)');
   const PS=S.ubic.map(P=>{const us=[...new Set(P.u)];let a=0,b=0,c=0;for(const u of us){const e=UB[u]?.e??-1;if(e===0||e===2)a++;else if(e===1||e===3)b++;else c++;}return[P.p,us.length,a,b,c,us.length?Math.round(a/us.length*100):0];});
-  $('j_pas').innerHTML=PS.map(r=>'<tr><td>'+r[0]+'</td><td class="n">'+r[1]+'</td><td class="n">'+r[2]+'</td><td class="n">'+r[3]+'</td><td class="n">'+r[4]+'</td><td class="n">'+r[5]+'%</td></tr>').join('');
+  $('j_c3').innerHTML='<div class="jx-cols">'+svgBarsH(PS.slice(0,Math.ceil(PS.length/2)).map(r=>[r[0],r[5]]),x=>x+'%',x=>x>=80?'var(--grn)':x>=40?'var(--org)':'var(--red)')+svgBarsH(PS.slice(Math.ceil(PS.length/2)).map(r=>[r[0],r[5]]),x=>x+'%',x=>x>=80?'var(--grn)':x>=40?'var(--org)':'var(--red)')+'</div>';
+  const pc={};for(const x of AUD){const r=pc[x.cod]||(pc[x.cod]={ml:0,v:0,desc:x.desc});r.ml+=x.dif;r.v+=x.v||0;}const DF=Object.entries(pc).filter(([,r])=>r.v).sort((a,b)=>Math.abs(b[1].v)-Math.abs(a[1].v));
+  $('j_c4').innerHTML=svgBarsH(DF.slice(0,8).map(([k,r])=>[k,r.v]),peso,x=>x<0?'var(--red)':'var(--grn)')+'<p class="note">Rojo = falta material · verde = sobra. Total faltantes '+peso(falt)+' · sobrantes '+peso(sob)+'.</p>';
+  const impC=S.imp.filter(im=>estImp(im)==='En recepción').length,impP=S.imp.filter(im=>estImp(im)==='Por llegar').length;
+  $('j_c5').innerHTML=svgDonut([['Terminados',gT,'var(--grn)'],['Atrasados',gA,'var(--red)'],['En plazo / pendientes',Math.max(0,gN-gT-gA),'var(--panel)']],gT+'/'+gN,'pasillos')+
+    '<p style="margin:8px 0 0">Tareas: <b>'+(kt.pct==null?'–':kt.pct+'%')+'</b> a tiempo · '+kt.pend+' pendientes · '+kt.venc+' vencidas<br>Importaciones: '+impC+' en recepción · '+impP+' por llegar</p>';
+  const pos=u=>parseInt(u.slice(6,8),10)||0;let N=1;for(const P of S.ubic)for(const u of P.u)N=Math.max(N,pos(u));const CC={0:'var(--grn)',2:'var(--grn)',1:'var(--red)',3:'var(--red)','-1':'var(--yel)'};
+  $('j_c6').innerHTML='<div class="scroll"><svg viewBox="0 0 '+(50+N*13)+' '+(S.ubic.length*13+4)+'" width="100%" style="min-width:420px;max-width:'+(60+N*20)+'px">'+S.ubic.map((P,r)=>'<text x="46" y="'+(r*13+11)+'" font-size="9" text-anchor="end" fill="currentColor">'+P.p+'</text>'+[...new Set(P.u)].map(u=>{const e=UB[u]?.e??-1;return '<rect x="'+(50+(pos(u)-1)*13)+'" y="'+(r*13+2)+'" width="11" height="'+(/-B$/.test(u)?5:/-A$/.test(u)?5:10)+'" '+(/-B$/.test(u)?'transform="translate(0 5)"':'')+' rx="2" fill="'+CC[e]+'" opacity="'+(e===2?.55:1)+'"><title>'+u+'</title></rect>';}).join('')).join('')+'</svg></div><p class="note">Verde = verificada (claro = vacía) · rojo = pendiente · amarillo = sin revisar.</p>';
   const BI=S.bit.filter(x=>x.f>=d1&&x.f<=d2&&x.imp!=='Baja').sort((a,b)=>a.f<b.f?1:-1);
-  $('j_bit').innerHTML=BI.map(x=>'<tr><td>'+fdm(x.f)+'</td><td>'+esc(x.act)+'</td><td>'+esc(x.est)+'</td><td>'+esc(x.imp)+'</td></tr>').join('')||'<tr><td colspan="4">Sin actividades en el período.</td></tr>';
-  const pc={};for(const x of AUD){const r=pc[x.cod]||(pc[x.cod]={ml:0,v:0,desc:x.desc});r.ml+=x.dif;r.v+=x.v||0;}const DF=Object.entries(pc).sort((a,b)=>Math.abs(b[1].v)-Math.abs(a[1].v)).slice(0,15);
-  $('j_dif').innerHTML=DF.map(([k,r])=>'<tr><td title="'+esc(r.desc)+'">'+esc(k)+'</td><td class="n">'+fmt(r.ml)+'</td><td class="n">'+peso(r.v)+'</td></tr>').join('')||'<tr><td colspan="3">Sin diferencias.</td></tr>';
-  JP={d1,d2,K1,K2,K3,PS,BI,DF};}
+  $('j_bit').innerHTML=BI.slice(0,12).map(x=>'<div class="jx-bit"><span class="pill '+(x.imp==='Alta'?'s1':'s3')+'">'+esc(x.imp)+'</span> <b>'+esc(x.act)+'</b> <span class="note">· '+fdm(x.f)+' · '+esc(x.est)+'</span>'+(x.det?'<div class="note">'+esc(x.det)+'</div>':'')+'</div>').join('')||'<p class="note">Sin actividades en el período.</p>';
+  JP={d1,d2,K:[['Ubicaciones verificadas',v+' de '+tot+' ('+Math.round(v/tot*100)+'%)'],['Pendientes',pe],['Sin revisar',sr],['Vacías',va],['Ubicaciones contadas en el período',ubP.size],['Días con conteo',dias.length],['Líneas contadas',lin],['Líneas cuadradas',lin?Math.round(ok/lin*100)+'%':''],
+    ['Diferencia valorizada',falt+sob],['Faltantes $',falt],['Sobrantes $',sob],['Cumplimiento de tareas',kt.pct==null?'':kt.pct+'%'],['Tareas vencidas',kt.venc],['Pasillos terminados',gT+' de '+gN],['Pasillos atrasados',gA],['Importaciones en recepción / por llegar',impC+' / '+impP]],PS,BI,DF};}
 document.querySelectorAll('[data-jp]').forEach(b=>b.addEventListener('click',()=>{const n=+b.dataset.jp;$('j_d2').value=hoyTxt();$('j_d1').value=n?sumD(hoyTxt(),-(n-1)):'';jefe();}));
 ['j_d1','j_d2'].forEach(i=>$(i).addEventListener('change',jefe));
+$('j_pr').addEventListener('click',()=>window.print());
 $('j_x').addEventListener('click',()=>{if(!JP)jefe();const M=JP;
-  const K=[['Informe jefe de planta'],['Período',(M.d1==='0000'?'inicio':fdm(M.d1))+' al '+fdm(M.d2)],['Preparado por','Anaís Olea, analista logística'],[],['AVANCE DEL INVENTARIO'],...M.K1,[],['EN EL PERÍODO'],...M.K2,[],['DIFERENCIAS, TAREAS, CRONOGRAMA E IMPORTACIONES'],...M.K3];
   const pos=u=>parseInt(u.slice(6,8),10)||0;let N=1;for(const P of S.ubic)for(const u of P.u)N=Math.max(N,pos(u));
   const LET={0:'V','2':'V0','1':'P','3':'P','-1':'·'};const LY=[['Pasillo',...Array.from({length:N},(_,i)=>i+1)]];
   for(const P of S.ubic){const fil=(lbl,us)=>{const r=[lbl,...Array(N).fill('')];for(const u of us){const e=UB[u]?.e??-1;r[pos(u)]=LET[e];}return r;};const us=[...new Set(P.u)],a=us.filter(u=>/-A$/.test(u)),b=us.filter(u=>/-B$/.test(u));
     if(a.length||b.length){LY.push(fil(P.p+' A',a),fil(P.p+' B',b));}else LY.push(fil(P.p,us));}
   LY.push([],['V = verificada · V0 = vacía · P = pendiente · · = sin revisar']);
-  bajar('Informe jefe de planta '+hoyTxt()+'.xlsx',[['KPI',K],['Avance por pasillo',[['Pasillo','Ubicaciones','Verificadas','Pendientes','Sin revisar','% verificado'],...M.PS]],['Layout',LY],
+  bajar('Informe jefe de planta '+hoyTxt()+'.xlsx',[['KPI',[['Informe jefe de planta'],['Período',(M.d1==='0000'?'inicio':fdm(M.d1))+' al '+fdm(M.d2)],[],['Indicador','Valor'],...M.K]],['Avance por pasillo',[['Pasillo','Ubicaciones','Verificadas','Pendientes','Sin revisar','% verificado'],...M.PS]],['Layout',LY],
     ['Bitácora resumida',[['Fecha','Actividad','Detalle','Responsables','Estado','Importancia'],...M.BI.map(x=>[fdm(x.f),x.act,x.det,x.res,x.est,x.imp])]],
     ['Mayores diferencias',[['Código','Descripción','Diferencia ML','Diferencia $'],...M.DF.map(([k,r])=>[k,r.desc,r.ml,r.v])]]]);});
 
@@ -1443,7 +1492,7 @@ $('maeF').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)
 
 function ruta(){const v=vistas.includes(location.hash.slice(1))?location.hash.slice(1):'resumen';
   for(const s of vistas)$(s).hidden=s!==v;for(const a of $('nav').children)a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v);
-  if(v==='maestro'&&S.db)cargarMae();if(v==='requisiciones'&&S.db)reqInit();if(v==='importaciones'&&S.db)impInit();if(v==='cubicacion'&&S.db){cargarMae().then(cubicar);}if(v==='gantt'&&S.db)gantt();if(v==='jefe'&&S.db)jefe();if(v==='cubicacion'&&S.db)pintaCub();if(v==='auditoria'&&S.db)cargarMae();}
+  if(v==='maestro'&&S.db)cargarMae();if(v==='requisiciones'&&S.db)reqInit();if(v==='importaciones'&&S.db)impInit();if(v==='cubicacion'&&S.db){cargarMae().then(cubicar);}if(v==='gantt'&&S.db)gantt();if(v==='jefe'&&S.db)jefe();if(v==='cubicacion'&&S.db)pintaCub();if((v==='auditoria'||v==='invaud')&&S.db)cargarMae();}
 addEventListener('hashchange',ruta);ruta();
 
 (async()=>{
@@ -1452,13 +1501,14 @@ addEventListener('hashchange',ruta);ruta();
   if(!db){clearTimeout(t);alertar('Sin acceso a los datos guardados en esta vista.');return;}
   try{
     const [b,u,p,c,bi,ta,rq,im,di,ga,au,cb]=await Promise.all([db.collection('bbdd').get(),db.doc('ubicaciones/lista').get(),db.doc('precios/diarios').get(),db.doc('config/main').get(),db.doc('bitacora/lista').get(),db.doc('tareas/lista').get(),db.doc('requisiciones/lista').get(),db.doc('importaciones/lista').get(),db.doc('diarios/lista').get(),db.doc('gantt/plan').get(),db.doc('auditoria/inventario').get(),db.doc('cubicacion/lista').get()]);
-    S.bit=bi.exists?(bi.data().items||[]):[];S.tar=ta.exists?(ta.data().items||[]):[];S.req=rq.exists?(rq.data().items||[]):[];S.imp=im.exists?(im.data().items||[]):[];S.dia=di.exists?(di.data().items||[]):[];S.gan=ga.exists?ga.data():JSON.parse(JSON.stringify(G0));S.cub=cb.exists?(cb.data().items||[]):[];if(au.exists)S.aud={f0:'',items:[],disp:[],fdisp:'',...au.data()};
+    S.bit=bi.exists?(bi.data().items||[]):[];S.tar=ta.exists?(ta.data().items||[]):[];S.req=rq.exists?(rq.data().items||[]):[];S.imp=im.exists?(im.data().items||[]):[];S.dia=di.exists?(di.data().items||[]):[];S.gan=ga.exists?ga.data():JSON.parse(JSON.stringify(G0));S.cub=cb.exists?(cb.data().items||[]):[];
+    try{const am=await db.doc('ax/meta').get();if(am.exists){const m=am.data(),rs=[];for(let i=0;i<m.chunks;i++){const d=await db.doc('ax/c'+i).get();if(d.exists)rs.push(...(d.data().rows||[]));}S.dx={f:m.f,archivo:m.archivo,rows:rs};$('dx_m').textContent='Último disponible: '+fdm(m.f)+' ('+m.archivo+', '+rs.length+' líneas).';}}catch(e){}if(au.exists)S.aud={f0:'',items:[],disp:[],fdisp:'',...au.data()};
     clearTimeout(t);
     S.lines=b.docs.flatMap(d=>(d.data().lines||[]).map(L=>({...L,f:d.id})));
     S.ubic=u.exists?(u.data().pasillos||[]):UBIC_DEF;if(!u.exists&&claude.local)db.doc('ubicaciones/lista').set({pasillos:UBIC_DEF});S.precios=p.exists?(p.data().map||{}):{};if(c.exists)S.cfg={...S.cfg,...c.data()};
     $('cfgU').value=S.cfg.umbral;$('cfgL').value=S.cfg.log;$('cfgV').value=(S.cfg.vaciar||['PA-01-00-0']).join(', ');
     const fs=b.docs.map(d=>d.id).sort();alertar(S.lines.length+' líneas · último inventario '+(fs.at(-1)||'–'));
-    avisoRespaldo();recalcular();if(location.hash==='#maestro')cargarMae();if(location.hash==='#requisiciones')reqInit();if(location.hash==='#importaciones')impInit();if(location.hash==='#gantt')gantt();if(location.hash==='#jefe')jefe();if(location.hash==='#cubicacion')pintaCub();if(location.hash==='#auditoria')cargarMae();if(location.hash==='#cubicacion')cargarMae().then(cubicar);
+    avisoRespaldo();recalcular();if(location.hash==='#maestro')cargarMae();if(location.hash==='#requisiciones')reqInit();if(location.hash==='#importaciones')impInit();if(location.hash==='#gantt')gantt();if(location.hash==='#jefe')jefe();if(location.hash==='#cubicacion')pintaCub();if(location.hash==='#auditoria'||location.hash==='#invaud')cargarMae();if(location.hash==='#cubicacion')cargarMae().then(cubicar);
   }catch(e){clearTimeout(t);alertar('No se pudieron cargar los datos: '+(e.code||e.message||e));}
 })();
 }
