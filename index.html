@@ -255,7 +255,8 @@ details summary{cursor:pointer;font-weight:600;color:var(--ink)}
 <div class="row" style="margin:6px 0 8px"><select id="i_sel" style="min-width:260px"></select><button class="btn" id="i_new">+ Nueva importación (PC)</button>
 <label class="btn" style="display:inline-flex;align-items:center">Cargar lista de importaciones (Excel)<input type="file" id="i_lista" accept=".xlsx,.xls,.csv" hidden></label><span class="note" id="i_m"></span></div>
 <details class="box" style="padding:12px;margin-top:6px" id="i_alld"><summary>Todas las importaciones (<span id="i_alln">0</span>)</summary>
-<div class="row" style="margin:8px 0"><input id="i_q" placeholder="Buscar PC o proveedor" style="flex:1 1 240px"><select id="i_fe2"><option value="">Todos los estados</option><option>Sin detalle</option><option>Por llegar</option><option>En recepción</option><option>Completa</option></select></div>
+<div class="row" style="margin:8px 0"><input id="i_q" placeholder="Buscar PC o proveedor" style="flex:1 1 240px"><select id="i_fe2"><option value="">Todos los estados</option><option>Sin detalle</option><option>Por llegar</option><option>En recepción</option><option>Completa</option></select><select id="i_ft"><option value="">Todos los productos</option></select><label class="note">Fecha AX desde <input type="date" id="i_d1"></label><label class="note">hasta <input type="date" id="i_d2"></label></div>
+<div class="kpis" id="i_kpi" style="margin:6px 0"></div><div class="row" style="margin:0 0 6px"><button class="btn" id="i_lx">Descargar lista filtrada (Excel)</button></div>
 <div class="scroll" style="max-height:50vh"><table><thead id="i_allh"></thead><tbody id="i_all"></tbody></table></div></details>
 <div id="i_form" class="box" style="padding:12px" hidden>
 <div class="mgrid">
@@ -1062,28 +1063,61 @@ function avisoDes(im,i,ubi){if(!ubi)return'';const l=im.lin[i],w=[];const ok=pas
   if(cods.size>2&&!['PA-07','PA-24'].includes(pasilloDe(ubi)))w.push('quedaría con '+cods.size+' códigos (máximo 2)');
   return w.length?'<div class="note" style="color:var(--red)">⚠ '+w.join(' · ')+'</div>':'';}
 const provDe=im=>{if(im.prov)return im.prov;const e=Object.entries(im.info||{}).filter(([k])=>LPR.test(k));const n=e.find(([k])=>/nombre|raz/i.test(k))||e.find(([k])=>!/cuenta|c[oó]digo|id/i.test(k))||e[0];return n?n[1]:'';};
-function pintaLista(){S.imp.forEach(im=>{if(!im.prov){const p=provDe(im);if(p)im.prov=p;}});const q=cmp($('i_q').value),fe=$('i_fe2').value,cols=[...new Set(S.imp.flatMap(im=>Object.keys(im.info||{})))].slice(0,8);
+let ILR=[];
+function pintaLista(){S.imp.forEach(im=>{if(!im.prov){const p=provDe(im);if(p)im.prov=p;}});const q=cmp($('i_q').value),fe=$('i_fe2').value,ft=$('i_ft').value,d1=$('i_d1').value,d2=$('i_d2').value,cols=[...new Set(S.imp.flatMap(im=>Object.keys(im.info||{})))].slice(0,6);
   $('i_alln').textContent=S.imp.length;
-  $('i_allh').innerHTML='<tr><th>PC</th><th>Proveedor</th>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'<th>Estado</th><th></th></tr>';
-  const rows=S.imp.filter(im=>(!q||cmp(im.pc+im.prov).includes(q))&&(!fe||estImp(im)===fe));
+  const tipos=[...new Set(S.imp.flatMap(im=>String(im.tipo||'').split(' / ').filter(Boolean)))].sort();
+  $('i_ft').innerHTML='<option value="">Todos los productos</option>'+tipos.map(t=>'<option'+(t===ft?' selected':'')+'>'+esc(t)+'</option>').join('')+'<option value="-"'+(ft==='-'?' selected':'')+'>Sin tipo de producto</option>';
+  $('i_allh').innerHTML='<tr><th>PC</th><th>Proveedor</th><th>Tipo de producto</th><th>Fecha AX</th><th>Llegada puerto</th><th class="n">Toneladas</th>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'<th>Recepción</th><th></th></tr>';
+  const rows=ILR=S.imp.filter(im=>(!q||cmp(im.pc+im.prov+(im.tipo||'')).includes(q))&&(!fe||estImp(im)===fe)&&(!ft||(ft==='-'?!im.tipo:String(im.tipo||'').split(' / ').includes(ft)))&&(!d1||(im.fax&&im.fax>=d1))&&(!d2||(im.fax&&im.fax<=d2)))
+    .sort((a,b)=>(a.fax||'9999')<(b.fax||'9999')?-1:(a.fax||'9999')>(b.fax||'9999')?1:0);
+  const tt=rows.reduce((a,im)=>a+(Number(im.ton)||0),0),sinT=rows.filter(im=>im.ton==null).length;
+  $('i_kpi').innerHTML=[['Importaciones',rows.length],['Toneladas totales',fmt(Math.round(tt*100)/100)+' t'],['Sin toneladas',sinT],['Por llegar',rows.filter(im=>estImp(im)==='Por llegar'||estImp(im)==='Sin detalle').length]].map(([a,b])=>'<div class="kpi"><span>'+a+'</span><b>'+b+'</b></div>').join('');
   const C={'Sin detalle':'s-1','Por llegar':'s3','En recepción':'s3','Completa':'s0'};
   $('i_all').innerHTML=rows.map(im=>{const e=estImp(im),tq=im.lin.reduce((a,l)=>a+Number(l.q||0),0),tr=im.lin.reduce((a,l,i)=>a+recLinea(im,i),0);
-    return '<tr><td>'+esc(im.pc)+'</td><td>'+esc(im.prov)+'</td>'+cols.map(c=>'<td>'+esc((im.info||{})[c]??'')+'</td>').join('')+'<td><span class="pill '+C[e]+'">'+e+(e==='En recepción'&&tq?' '+Math.round(tr/tq*100)+'%':'')+'</span></td><td><button class="btn" data-io="'+im.id+'">Abrir</button></td></tr>';}).join('')||'<tr><td colspan="'+(cols.length+4)+'">Sin importaciones. Carga tu lista en Excel.</td></tr>';}
+    return '<tr><td>'+esc(im.pc)+'</td><td>'+esc(im.prov)+'</td><td>'+esc(im.tipo||'')+'</td><td>'+fdm(im.fax||'')+'</td><td class="note">'+fdm(im.fpu||'')+'</td><td class="n">'+(im.ton!=null?fmt(im.ton):'')+'</td>'+cols.map(c=>'<td>'+esc((im.info||{})[c]??'')+'</td>').join('')+'<td><span class="pill '+C[e]+'">'+e+(e==='En recepción'&&tq?' '+Math.round(tr/tq*100)+'%':'')+'</span></td><td><button class="btn" data-io="'+im.id+'">Abrir</button></td></tr>';}).join('')||'<tr><td colspan="'+(cols.length+8)+'">Sin importaciones. Carga tu lista en Excel.</td></tr>';}
+['i_ft','i_d1','i_d2'].forEach(i=>$(i).addEventListener('change',pintaLista));
+$('i_lx').addEventListener('click',()=>{const cols=[...new Set(ILR.flatMap(im=>Object.keys(im.info||{})))];
+  const R=[['PC','Proveedor','Tipo de producto','Fecha AX','Fecha llegada puerto','Toneladas','Recepción',...cols],...ILR.map(im=>[im.pc,im.prov,im.tipo||'',fdm(im.fax||''),fdm(im.fpu||''),im.ton??'',estImp(im),...cols.map(c=>(im.info||{})[c]??'')]),[],['Total toneladas','','','','',Math.round(ILR.reduce((a,im)=>a+(Number(im.ton)||0),0)*100)/100]];
+  bajar('Importaciones '+hoyTxt()+'.xlsx',[['Importaciones',R]]);});
 $('i_q').addEventListener('input',pintaLista);$('i_fe2').addEventListener('change',pintaLista);
 $('i_all').addEventListener('click',ev=>{const id=ev.target.dataset.io;if(!id)return;IMP=S.imp.find(x=>x.id===id);$('i_sel').value=id;pintaImp();$('i_form').scrollIntoView({block:'start'});});
 const LPC=/^(PC|P\.?\s?COMPRA|PEDIDO( DE COMPRA)?|N[°º]?\s?PC|IMPORTACI[OÓ]N|N[°º]?\s?IMPORTACI[OÓ]N|ORDEN( DE COMPRA)?|OC)$/i,LPR=/proveedor|vendor|supplier|raz[oó]n social|fabricante/i;
+/* número de PC sin letras ni ceros a la izquierda: "PC00043604" = "43604" */
+const pcK=t=>{const d=String(t||'').replace(/\D/g,'').replace(/^0+/,'');return d||cmp(t);};
+const IMC={fax:/fecha.*\bax\b|\bax\b.*fecha|^(eta|llegada|arribo) ax|fecha (en )?sistema/i,fpu:/puerto|^eta|arribo|llegada|arrival/i,
+  ton:/tonelad|^tons?\b|\btons?\.?$|\btn\b|\(t\)|peso.*\bt\b/i,kg:/\bkg\b|kilo/i,tipo:/tipo( de)? (producto|material)|^producto$|familia|l[ií]nea( de)? producto|categor[ií]a|^tipo$|^material$/i};
+const numTxt=v=>{if(typeof v==='number')return v;let t=String(v||'').replace(/[^\d.,-]/g,'');if(!t)return null;const c=t.lastIndexOf(','),d=t.lastIndexOf('.');
+  if(c>-1&&d>-1){t=c>d?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');}else if(c>-1){t=/,\d{3}$/.test(t)&&t.split(',').length>2?t.replace(/,/g,''):t.replace(',','.');}else if(d>-1&&t.split('.').length>2)t=t.replace(/\./g,'');
+  const n=Number(t);return isFinite(n)?n:null;};
+const fechaIso=v=>{if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
+  const t=String(v||'').trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+  m=t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');}return t;};
+const tipoTxt=t=>{t=String(t||'').trim();return t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():'';};
 $('i_lista').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const m=$('i_m');
-  try{const X=await xlsx(),wb=X.read(await f.arrayBuffer(),{cellDates:true});let n=0,a2=0,ok=false;
-    for(const sn of wb.SheetNames){const a=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:false,dateNF:'dd-mm-yyyy'});
+  try{const X=await xlsx(),wb=X.read(await f.arrayBuffer(),{cellDates:true});let n=0,a2=0,ok=false;const LL={};
+    for(const sn of wb.SheetNames){const a=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true});
       const h=a.findIndex(r=>r.some(x=>LPC.test(String(x).trim())));if(h<0)continue;ok=true;
       const H=a[h].map(x=>String(x).trim()),ip=H.findIndex(x=>LPC.test(x)),ivs=H.map((x,i)=>LPR.test(x)?i:-1).filter(i=>i>=0),iv=ivs.find(i=>/nombre|raz/i.test(H[i]))??ivs.find(i=>!/cuenta|c[oó]digo|id/i.test(H[i]))??ivs[0]??-1;
-      for(const r of a.slice(h+1)){const pc=String(r[ip]||'').trim();if(!pc)continue;const info={};H.forEach((k,i)=>{if(k&&i!==ip&&i!==iv&&String(r[i]).trim()!=='')info[k]=String(r[i]).trim();});
-        let im=S.imp.find(x=>cmp(x.pc)===cmp(pc));if(im){im.info={...(im.info||{}),...info};if(iv>=0&&r[iv])im.prov=String(r[iv]).trim();a2++;}
-        else{S.imp.push({id:uid(),pc,prov:iv>=0?String(r[iv]||'').trim():'',viajes:'',iv:'',cre:hoyTxt(),info,lin:[],cam:[]});n++;}}}
+      const col=k=>H.findIndex(x=>x&&IMC[k].test(x)),jax=col('fax'),jpu=H.findIndex((x,i)=>x&&i!==jax&&IMC.fpu.test(x)&&!/\bax\b/i.test(x)),
+        jto=col('ton'),jkg=jto<0?H.findIndex(x=>x&&IMC.kg.test(x)&&/peso|cantidad|total|neto|bruto/i.test(x)):-1,jti=(()=>{const c=H.map((x,i)=>x&&i!==ip&&IMC.tipo.test(x)?i:-1).filter(i=>i>=0);return c.find(i=>/tipo/i.test(H[i]))??c.find(i=>/familia|categor|l[ií]nea/i.test(H[i]))??c[0]??-1;})();
+      const llegada=jto>=0||jkg>=0||jti>=0||jax>=0;
+      const txt=(r,i)=>{const v=r[i];return v instanceof Date?fdm(fechaIso(v)):String(v??'').trim();};
+      for(const r of a.slice(h+1)){const pc=txt(r,ip);if(!pc||!/\d/.test(pc))continue;const info={};
+        H.forEach((k,i)=>{if(k&&i!==ip&&i!==iv&&![jax,jpu,jto,jkg,jti].includes(i)&&txt(r,i)!=='')info[k]=txt(r,i);});
+        let im=S.imp.find(x=>pcK(x.pc)===pcK(pc));
+        if(im){if(!llegada)im.info={...(im.info||{}),...info};if(iv>=0&&r[iv]&&!im.prov)im.prov=txt(r,iv);a2++;}
+        else{im={id:uid(),pc,prov:iv>=0?txt(r,iv):'',viajes:'',iv:'',cre:hoyTxt(),info:llegada?{}:info,lin:[],cam:[]};S.imp.push(im);n++;}
+        if(llegada){const o=LL[im.id]||(LL[im.id]={im,ton:0,hayT:false,tipos:new Set(),fax:'',fpu:''});
+          const t=jto>=0?numTxt(r[jto]):jkg>=0&&numTxt(r[jkg])!=null?numTxt(r[jkg])/1000:null;if(t!=null){o.ton+=t;o.hayT=true;}
+          if(jti>=0&&txt(r,jti))o.tipos.add(tipoTxt(txt(r,jti)));
+          if(jax>=0&&r[jax]!==''){const d=fechaIso(r[jax]);if(!o.fax||d>o.fax)o.fax=d;}
+          if(jpu>=0&&r[jpu]!==''){const d=fechaIso(r[jpu]);if(!o.fpu||d>o.fpu)o.fpu=d;}}}}
+    let nl=0;for(const o of Object.values(LL)){const im=o.im;if(o.hayT)im.ton=Math.round(o.ton*100)/100;if(o.tipos.size)im.tipo=[...o.tipos].join(' / ');if(o.fax)im.fax=o.fax;if(o.fpu)im.fpu=o.fpu;nl++;}
     if(!ok){m.textContent='No encontré una columna "PC" (o "Importación" / "Pedido de compra").';return;}
-    await guardaImp();m.textContent=n+' importaciones nuevas'+(a2?', '+a2+' actualizadas':'')+'.';$('i_alld').open=true;impInit();}catch(e){m.textContent='No pude leer la lista: '+(e.message||e);}ev.target.value='';});
+    await guardaImp();m.textContent=n+' importaciones nuevas'+(a2?', '+a2+' ya estaban':'')+(nl?' · '+nl+' PC con fecha AX / toneladas / tipo de producto de la hoja de abastecimiento':'')+'.';$('i_alld').open=true;impInit();}catch(e){m.textContent='No pude leer la lista: '+(e.message||e);}ev.target.value='';});
 function pintaImp(){pintaLista();$('i_form').hidden=!IMP;$('i_cam').hidden=!IMP||!IMP.lin.length;if(!IMP)return;
-  $('i_info').innerHTML=Object.entries(IMP.info||{}).map(([k,v])=>'<b>'+esc(k)+':</b> '+esc(v)).join(' · ');
+  $('i_info').innerHTML=(IMP.tipo||IMP.fax||IMP.ton!=null?'<b>Tipo:</b> '+esc(IMP.tipo||'–')+' · <b>Fecha AX:</b> '+fdm(IMP.fax||'')+(IMP.fpu?' (puerto '+fdm(IMP.fpu)+')':'')+' · <b>Toneladas:</b> '+(IMP.ton!=null?fmt(IMP.ton)+' t':'–')+'<br>':'')+Object.entries(IMP.info||{}).map(([k,v])=>'<b>'+esc(k)+':</b> '+esc(v)).join(' · ');
   $('i_pc').value=IMP.pc;$('i_pr').value=IMP.prov;$('i_vi').value=IMP.viajes||'';$('i_iv').value=IMP.iv||'';
   $('i_li').innerHTML=IMP.lin.map((l,i)=>{const r=recLinea(IMP,i),d=r-Number(l.q||0),p=l.q?Math.round(r/l.q*100):0;
     return '<tr><td>'+(i+1)+'</td>'+['cod','desc','conf','tam','col','umb','alm'].map(k=>'<td><input data-li="'+i+'" data-k="'+k+'" value="'+esc(l[k])+'"'+(k==='desc'?' style="min-width:240px"':k==='cod'?' list="dl_cod"':' style="width:'+(k==='umb'||k==='alm'?70:110)+'px"')+'></td>').join('')+
