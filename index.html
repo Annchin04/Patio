@@ -64,7 +64,7 @@ textarea{font:inherit;font-size:16px;width:100%;padding:8px 10px;border:1px soli
 th.srt{cursor:pointer;text-decoration:underline dotted;white-space:nowrap}
 #fPanel[hidden]{display:none}
 </style>
-<header><h1>Patio Tubexa</h1><p id="estadoCarga">Cargando datos…</p></header>
+<header><h1>Patio Tubexa</h1><div style="text-align:right"><p id="estadoCarga" style="margin:0">Cargando datos…</p><p id="verApp" style="margin:2px 0 0;font-size:12px;opacity:.75"></p></div></header>
 <nav id="nav">
 <a href="#resumen">Resumen</a><a href="#inventario">Inventario</a><a href="#movimientos">Movimientos</a><a href="#etiquetas">Etiquetas</a><a href="#auditoria">Auditoría</a><a href="#sin-tbd">Sin TBD</a><a href="#bitacora">Bitácora</a><a href="#tareas">Tareas</a><a href="#importaciones">Importaciones</a><a href="#requisiciones">Requisiciones LOG</a><a href="#invaud">Inventario auditoría</a><a href="#cero">Códigos en 0</a><a href="#jefe">Jefe de planta</a><a href="#gantt">Cronograma</a><a href="#cubicacion">Cubicación</a><a href="#maestro">Maestro</a><a href="#cargar">Cargar Excel</a><a href="#proximos">Próximos módulos</a>
 </nav>
@@ -536,6 +536,10 @@ function esPulmon(u){const p=pasilloDe(u);if(['PA-20','PA-26','PA-27','PA-28','P
   if(['PA-03','PA-04','PA-05'].includes(p)){const k=+u.slice(6,8);return k>=1&&k<=5;}return false;}
 
 /* ---------- estado derivado ---------- */
+/* versión: VER_APP se actualiza cada vez que Claude sube un cambio */
+const VER_APP='2026-12-29 12:49';
+(()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');const v=VER_APP.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/);
+  document.getElementById('verApp').textContent='Versión '+(v?v[3]+'-'+v[2]+'-'+v[1]+' '+v[4]:VER_APP)+' · abierta '+p(d.getDate())+'-'+p(d.getMonth()+1)+'-'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes());})();
 let LAST=[],UB={};
 /* PA-26 a PA-29 tienen lado A y B. Un registro antiguo "PA-26-01-0" vale para los dos lados. */
 const DOBLES=['PA-26','PA-27','PA-28','PA-29'];
